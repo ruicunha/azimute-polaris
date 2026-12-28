@@ -161,7 +161,7 @@ export default function App() {
               <div className="data-grid">
                 <DataValue label="Greenwich hour angle · GHA" value={formatAngle(currentSun.gha)} />
                 <DataValue label="Declination · Dec" value={formatAngle(currentSun.declination)} />
-                <DataValue label="Computed altitude · Hc" value={formatAngle(currentSun.computedAltitude)} />
+                <DataValue label="Computed altitude · Hc" value={formatAngle(currentSun!.computedAltitude)} />
                 <DataValue label="True azimuth · Zn" value={formatAngle(currentSun.azimuth)} />
               </div>
               <div className="corrections"><div className="correction-heading"><h3>USNO altitude corrections · degrees</h3><span>LOWER LIMB BASIS</span></div>
@@ -230,7 +230,7 @@ function AzimuthPlot({ azimuth, reduction }: { azimuth: number | null; reduction
         <path d="M250 28 V472 M28 250 H472" className="plot-axis" />
         <path d="M250 48 l-6 12 h12 z" className="north-arrow" />
         <text x="250" y="23" textAnchor="middle" className="compass-label">N</text><text x="477" y="254" textAnchor="end" className="compass-label">E</text><text x="250" y="490" textAnchor="middle" className="compass-label">S</text><text x="23" y="254" className="compass-label">W</text>
-        {endpoint && <g><line x1={centre} y1={centre} x2={endpoint.x} y2={endpoint.y} className="azimuth-line" /><text x={endpoint.x + (endpoint.x < centre ? -12 : 12)} y={endpoint.y - 12} textAnchor={endpoint.x < centre ? "end" : "start"} className="azimuth-label">Zn {azimuth.toFixed(1)}°</text></g>}
+        {endpoint && <g><line x1={centre} y1={centre} x2={endpoint.x} y2={endpoint.y} className="azimuth-line" /><text x={endpoint.x + (endpoint.x < centre ? -12 : 12)} y={endpoint.y - 12} textAnchor={endpoint.x < centre ? "end" : "start"} className="azimuth-label">Zn {azimuth?.toFixed(1)}°</text></g>}
         {reduction && <g><line x1={lopStart.x} y1={lopStart.y} x2={lopEnd.x} y2={lopEnd.y} className="lop-line" /><circle cx={point.x} cy={point.y} r="5" className="dp-point" /><text x={point.x + 10} y={point.y - 10} className="dp-label">DP</text></g>}
         <circle cx={centre} cy={centre} r="7" className="ap-point" /><circle cx={centre} cy={centre} r="14" className="ap-halo" /><text x="265" y="274" className="ap-label">AP</text>
       </svg>
