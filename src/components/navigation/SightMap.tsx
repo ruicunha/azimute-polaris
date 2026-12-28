@@ -9,19 +9,29 @@ import {
 import type { FeatureCollection, Geometry } from "geojson";
 import workerUrl from "maplibre-gl/dist/maplibre-gl-worker.mjs?worker&url";
 import "maplibre-gl/dist/maplibre-gl.css";
-import { destinationPoint } from "../../services/navigation/geodesy";
+import {
+  inverseGeodesic,
+  sampleGeodesicLine,
+  splitLineAtAntimeridian,
+  unwrapLongitudeNear,
+} from "../../services/navigation/geodesy";
 import type { GeographicPoint, SightPlotGeometry } from "../../services/navigation/geodesy";
 
 setWorkerUrl(workerUrl);
 
+export interface SightMapEntry {
+  id: string;
+  azimuth: number;
+  geometry: SightPlotGeometry;
+}
 interface SightMapProps {
   assumedPosition: GeographicPoint;
-  azimuth: number | null;
-  geometry: SightPlotGeometry | null;
+  sights: SightMapEntry[];
+  fixPosition: GeographicPoint | null;
 }
 
-type OverlayProperties = { kind: "assumed-position" | "azimuth" | "determinative-point" | "line-of-position"; label: string };
-type OverlayState = { assumedPosition: GeographicPoint; azimuth: number | null; geometry: SightPlotGeometry | null };
+type OverlayProperties = { kind: "assumed-position" | "azimuth" | "determinative-point" | "line-of-position" | "fix"; label: string };
+type OverlayState = { assumedPosition: GeographicPoint; sights: SightMapEntry[]; fixPosition: GeographicPoint | null };
 
 const tileTemplate = import.meta.env.VITE_MAP_TILE_URL || "https://tile.openstreetmap.org/{z}/{x}/{y}.png";
 const mapStyle = {
@@ -38,11 +48,11 @@ const mapStyle = {
   layers: [{ id: "openstreetmap-raster", type: "raster" as const, source: "openstreetmap-raster" }],
 };
 
-function buildOverlay(
-  assumedPosition: GeographicPoint,
-  azimuth: number | null,
-  geometry: SightPlotGeometry | null,
-): FeatureCollection<Geometry, OverlayProperties> {
+function lineGeometry(points: GeographicPoint[]): Geometry {
+  return { type: "MultiLineString", coordinates: splitLineAtAntimeridian(points) };
+}
+
+function buildOverlay(state: OverlayState): FeatureCollection<Geometry, OverlayProperties> {
   const features: FeatureCollection<Geometry, OverlayProperties>["features"] = [];
   const point = (coordinates: [number, number], kind: OverlayProperties["kind"], label: string) => ({
     type: "Feature" as const,
@@ -50,54 +60,59 @@ function buildOverlay(
     geometry: { type: "Point" as const, coordinates },
   });
 
-  features.push(point([assumedPosition.longitude, assumedPosition.latitude], "assumed-position", "AP"));
-  if (azimuth !== null) {
-    const azimuthEnd = destinationPoint(assumedPosition, azimuth, 30);
+  if (state.sights.length === 0) {
+    features.push(point([state.assumedPosition.longitude, state.assumedPosition.latitude], "assumed-position", "AP"));
+  }
+  state.sights.forEach((sight, index) => {
+    const { geometry, azimuth } = sight;
+    features.push(point(
+      [geometry.assumedPosition.longitude, geometry.assumedPosition.latitude],
+      "assumed-position",
+      "AP" + (index + 1),
+    ));
+    const azimuthPoints = sampleGeodesicLine(geometry.assumedPosition, azimuth, 0, 30);
     features.push({
       type: "Feature",
-      properties: { kind: "azimuth", label: "Zn" },
-      geometry: {
-        type: "LineString",
-        coordinates: [
-          [assumedPosition.longitude, assumedPosition.latitude],
-          [azimuthEnd.longitude, azimuthEnd.latitude],
-        ],
-      },
+      properties: { kind: "azimuth", label: "Zn" + (index + 1) },
+      geometry: lineGeometry(azimuthPoints),
     });
-  }
-  if (geometry) {
     features.push(point(
       [geometry.determinativePoint.longitude, geometry.determinativePoint.latitude],
       "determinative-point",
-      "DP",
+      "DP" + (index + 1),
     ));
+    const inverse = inverseGeodesic(geometry.lineOfPosition.start, geometry.lineOfPosition.end);
+    const lopPoints = sampleGeodesicLine(
+      geometry.lineOfPosition.start,
+      inverse.initialBearing,
+      0,
+      inverse.distanceNauticalMiles,
+    );
     features.push({
       type: "Feature",
-      properties: { kind: "line-of-position", label: "LOP" },
-      geometry: {
-        type: "LineString",
-        coordinates: [
-          [geometry.lineOfPosition.start.longitude, geometry.lineOfPosition.start.latitude],
-          [geometry.lineOfPosition.end.longitude, geometry.lineOfPosition.end.latitude],
-        ],
-      },
+      properties: { kind: "line-of-position", label: "LOP" + (index + 1) },
+      geometry: lineGeometry(lopPoints),
     });
+  });
+  if (state.fixPosition) {
+    features.push(point([state.fixPosition.longitude, state.fixPosition.latitude], "fix", "FIX"));
   }
   return { type: "FeatureCollection", features };
 }
 
 function fitSight(map: MapLibreMap, state: OverlayState) {
-  if (!state.geometry) {
-    map.easeTo({ center: [state.assumedPosition.longitude, state.assumedPosition.latitude], duration: 500 });
+  if (state.sights.length === 0 && !state.fixPosition) {
+    map.easeTo({ center: [state.assumedPosition.longitude, state.assumedPosition.latitude], zoom: 7, duration: 500 });
     return;
   }
-  const points = [
-    state.assumedPosition,
-    state.geometry.determinativePoint,
-    state.geometry.lineOfPosition.start,
-    state.geometry.lineOfPosition.end,
-  ];
-  const longitudes = points.map((point) => point.longitude);
+  const points: GeographicPoint[] = [...(state.sights.length ? [] : [state.assumedPosition]), ...state.sights.flatMap((sight) => [
+    sight.geometry.assumedPosition,
+    sight.geometry.determinativePoint,
+    sight.geometry.lineOfPosition.start,
+    sight.geometry.lineOfPosition.end,
+  ])];
+  if (state.fixPosition) points.push(state.fixPosition);
+  const longitudes = points.map((point) => unwrapLongitudeNear(point.longitude, state.assumedPosition.longitude));
   const latitudes = points.map((point) => point.latitude);
   map.fitBounds([
     [Math.min(...longitudes), Math.min(...latitudes)],
@@ -105,12 +120,12 @@ function fitSight(map: MapLibreMap, state: OverlayState) {
   ], { padding: 70, maxZoom: 10, duration: 500 });
 }
 
-export function SightMap({ assumedPosition, azimuth, geometry }: SightMapProps) {
+export function SightMap({ assumedPosition, sights, fixPosition }: SightMapProps) {
   const containerRef = useRef<HTMLDivElement | null>(null);
   const mapRef = useRef<MapLibreMap | null>(null);
-  const latestStateRef = useRef<OverlayState>({ assumedPosition, azimuth, geometry });
+  const latestStateRef = useRef<OverlayState>({ assumedPosition, sights, fixPosition });
   const [mapStatus, setMapStatus] = useState<"loading" | "ready" | "error">("loading");
-  latestStateRef.current = { assumedPosition, azimuth, geometry };
+  latestStateRef.current = { assumedPosition, sights, fixPosition };
 
   useEffect(() => {
     if (!containerRef.current || mapRef.current) return;
@@ -119,6 +134,7 @@ export function SightMap({ assumedPosition, azimuth, geometry }: SightMapProps) 
       style: mapStyle,
       center: [latestStateRef.current.assumedPosition.longitude, latestStateRef.current.assumedPosition.latitude],
       zoom: 7,
+      maxZoom: 19,
       attributionControl: { compact: false },
       cooperativeGestures: true,
     });
@@ -126,36 +142,30 @@ export function SightMap({ assumedPosition, azimuth, geometry }: SightMapProps) 
     map.addControl(new NavigationControl({ visualizePitch: false }), "top-right");
     map.addControl(new ScaleControl({ unit: "nautical" }), "bottom-left");
     map.once("load", () => {
-      map.addSource("celestial-sight", {
-        type: "geojson",
-        data: buildOverlay(
-          latestStateRef.current.assumedPosition,
-          latestStateRef.current.azimuth,
-          latestStateRef.current.geometry,
-        ),
-      });
+      const initialState = latestStateRef.current;
+      map.addSource("celestial-sights", { type: "geojson", data: buildOverlay(initialState) });
       map.addLayer({
         id: "sight-azimuth",
         type: "line",
-        source: "celestial-sight",
+        source: "celestial-sights",
         filter: ["==", ["get", "kind"], "azimuth"],
-        paint: { "line-color": "#d7ad67", "line-width": 2.5, "line-dasharray": [2, 1.5] },
+        paint: { "line-color": "#d7ad67", "line-width": 2, "line-dasharray": [2, 1.5], "line-opacity": 0.75 },
       });
       map.addLayer({
         id: "sight-lop",
         type: "line",
-        source: "celestial-sight",
+        source: "celestial-sights",
         filter: ["==", ["get", "kind"], "line-of-position"],
         paint: { "line-color": "#76b7d0", "line-width": 3 },
       });
       map.addLayer({
         id: "sight-points",
         type: "circle",
-        source: "celestial-sight",
+        source: "celestial-sights",
         filter: ["==", ["geometry-type"], "Point"],
         paint: {
-          "circle-radius": 6,
-          "circle-color": ["match", ["get", "kind"], "assumed-position", "#f0f3f5", "determinative-point", "#76b7d0", "#f0f3f5"],
+          "circle-radius": ["match", ["get", "kind"], "fix", 8, 6],
+          "circle-color": ["match", ["get", "kind"], "assumed-position", "#f0f3f5", "determinative-point", "#76b7d0", "fix", "#8ed1ae", "#f0f3f5"],
           "circle-stroke-color": "#071827",
           "circle-stroke-width": 2,
         },
@@ -163,12 +173,12 @@ export function SightMap({ assumedPosition, azimuth, geometry }: SightMapProps) 
       map.addLayer({
         id: "sight-labels",
         type: "symbol",
-        source: "celestial-sight",
+        source: "celestial-sights",
         filter: ["==", ["geometry-type"], "Point"],
         layout: { "text-field": ["get", "label"], "text-size": 11, "text-offset": [0, 1.4], "text-anchor": "top" },
         paint: { "text-color": "#e9f1f3", "text-halo-color": "#071827", "text-halo-width": 1.5 },
       });
-      fitSight(map, latestStateRef.current);
+      fitSight(map, initialState);
       setMapStatus("ready");
     });
     map.on("error", (event) => {
@@ -184,20 +194,20 @@ export function SightMap({ assumedPosition, azimuth, geometry }: SightMapProps) 
     const map = mapRef.current;
     if (!map) return;
     const updateOverlay = () => {
-      const source = map.getSource("celestial-sight") as GeoJSONSource | undefined;
+      const source = map.getSource("celestial-sights") as GeoJSONSource | undefined;
       if (!source) return;
       const state = latestStateRef.current;
-      source.setData(buildOverlay(state.assumedPosition, state.azimuth, state.geometry));
+      source.setData(buildOverlay(state));
       fitSight(map, state);
     };
     if (map.isStyleLoaded()) updateOverlay();
     else map.once("load", updateOverlay);
     return () => { map.off("load", updateOverlay); };
-  }, [assumedPosition, azimuth, geometry]);
+  }, [assumedPosition, sights, fixPosition]);
 
   return (
     <div className="map-frame">
-      <div ref={containerRef} className="sight-map" aria-label="Interactive map showing the assumed position, Sun azimuth, determinative point and line of position" />
+      <div ref={containerRef} className="sight-map" aria-label="Interactive map showing multiple celestial lines of position and the estimated fix" />
       {mapStatus === "loading" && <div className="map-overlay-state">Loading map tiles…</div>}
       {mapStatus === "error" && <div className="map-overlay-state map-error">Some map resources could not be loaded. Check the network connection.</div>}
       <div className="map-disclaimer">REFERENCE BASEMAP · NOT A NAUTICAL CHART</div>

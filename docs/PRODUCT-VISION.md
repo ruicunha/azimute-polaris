@@ -154,3 +154,36 @@ This document preserves the product idea; it does not authorise implementation o
 The first product milestone should be a validated end-to-end **Sun sight workflow**: record an observation, reduce it using documented calculations, plot its azimuth/intercept/LOP and verify the result against trusted reference material.
 
 Azimute Polaris remains independent of Azimute One for now. Reuse of ideas or technology may be evaluated later, but there must be no runtime or repository dependency on Azimute One at this stage.
+
+
+## 13. Accepted implementation decisions
+
+The following decisions were accepted after the initial product exploration:
+
+### Astronomical data provider
+
+- The initial online astronomical data provider will be the **U.S. Naval Observatory (USNO) Astronomical Applications API**, using the `/api/celnav` endpoint.
+- Endpoint template: `https://aa.usno.navy.mil/api/celnav?date=YYYY-MM-DD&time=HH:MM:SS&coords=LAT,LON`.
+- The API is publicly accessible without an API key or authentication. No official rate-limit or pricing schedule was found in the published API documentation; use must remain reasonable and availability must not be assumed.
+- The response provides GHA, declination, computed altitude (Hc), computed azimuth (Zn), and altitude corrections for eligible celestial bodies.
+- The provider must be isolated behind an `AstronomicalDataProvider` interface. The sight-reduction domain model must not depend on USNO-specific response structures.
+- USNO's documented time scale is **UT1**, not UTC. The application must not silently treat UTC as UT1. A documented UTC-to-UT1 handling strategy is required before claiming precision for real observations.
+- USNO's correction assumptions (including sea-level refraction and lower-limb assumptions for Sun/Moon corrections) must be visible and accounted for. The API output is a reference/input to our own reduction workflow, not an opaque replacement for it.
+- A local ephemeris provider may be introduced later to support offline operation and independent cross-validation.
+
+Official references:
+- [USNO API documentation](https://aa.usno.navy.mil/data/api.html)
+- [USNO Celestial Navigation service](https://aa.usno.navy.mil/data/celnav)
+
+### Hosting and deployment
+
+- The application will be a **static web application hosted on GitHub Pages**.
+- The repository is public; the published application is therefore publicly accessible.
+- The initial frontend direction is React + TypeScript + Vite, built as a static site.
+- Deployment should use GitHub Actions and the official GitHub Pages artifact/deployment workflow.
+- The application must not depend on a server-side runtime, private server secrets or a backend hosted by GitHub Pages.
+- Browser-local persistence is the initial direction for user-created observations. Sensitive/private information must not be committed to the repository or treated as private merely because it is stored by a public static application.
+- External API calls from the browser must be verified for CORS compatibility. If USNO browser access is not allowed, GitHub Pages cannot provide a server-side proxy; the provider strategy must then be revisited without introducing secrets into the client.
+
+Official reference:
+- [GitHub Pages publishing sources and custom workflows](https://docs.github.com/en/pages/getting-started-with-github-pages/configuring-a-publishing-source-for-your-github-pages-site)
