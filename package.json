@@ -10,9 +10,10 @@
     "test": "vitest run"
   },
   "dependencies": {
+    "geographiclib-geodesic": "^2.2.0",
+    "maplibre-gl": "^6.23.1",
     "react": "^19.1.0",
-    "react-dom": "^19.1.0",
-    "maplibre-gl": "^6.23.1"
+    "react-dom": "^19.1.0"
   },
   "devDependencies": {
     "@types/react": "^19.1.2",
