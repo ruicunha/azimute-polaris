@@ -38,6 +38,8 @@ The LOP endpoints are calculated from the determinative point along bearings Zn 
 
 ## Validation status
 
-Automated tests currently cover correction arithmetic, limb sign handling, dip, Toward/Away classification, cardinal geodesic movements and antimeridian wrapping. These are deterministic unit tests and geometric sanity checks. They are **not yet an independent celestial-navigation reference validation**. Before operational use, add published Nautical Almanac / sight-reduction examples with documented provenance and tolerances, and compare the USNO provider output against an independent ephemeris source.
+Automated tests cover correction arithmetic, limb sign handling, dip, Toward/Away classification, cardinal geodesic movements and antimeridian wrapping. The intercept calculation is also checked against the published American Nautical Services / Pub. 249 worked example (Ho 63°17.5′, Hc 63°23.0′, Zn 119°, 5.5 NM Away): https://www.amnautical.com/blogs/the-mariners-blog/celestial-navigation-sight-reduction-pub-249.
+
+This is one external worked-example check, not a complete independent validation of the USNO ephemeris or of every altitude-correction path. Before operational use, add further published Nautical Almanac examples with documented provenance and tolerances, and compare the USNO provider output against an independent ephemeris source.
 
 This software is an early prototype and must not be used as the sole basis for navigation.
