@@ -32,6 +32,19 @@ const finite = (value: number, name: string) => {
   if (!Number.isFinite(value)) throw new Error(name + " must be a finite number.");
 };
 
+export function calculateIntercept(observedAltitude: number, computedAltitude: number) {
+  finite(observedAltitude, "Observed altitude");
+  finite(computedAltitude, "Computed altitude");
+  const interceptDegrees = observedAltitude - computedAltitude;
+  const interceptMinutes = interceptDegrees * 60;
+  return {
+    interceptDegrees,
+    interceptMinutes,
+    interceptNauticalMiles: Math.abs(interceptMinutes),
+    direction: (Math.abs(interceptMinutes) < 1e-9 ? "zero" : interceptMinutes > 0 ? "toward" : "away") as InterceptDirection,
+  };
+}
+
 /**
  * Reduces a Sun sextant altitude using USNO correction components.
  *
@@ -68,10 +81,7 @@ export function reduceSunSight(input: SightReductionInput): SightReductionResult
 
   if (observedAltitude < -90 || observedAltitude > 90) throw new Error("Reduced observed altitude is outside the valid range.");
 
-  const interceptDegrees = observedAltitude - input.computedAltitude;
-  const interceptMinutes = interceptDegrees * 60;
-  const direction: InterceptDirection =
-    Math.abs(interceptMinutes) < 1e-9 ? "zero" : interceptMinutes > 0 ? "toward" : "away";
+  const intercept = calculateIntercept(observedAltitude, input.computedAltitude);
 
   return {
     apparentAltitude,
@@ -81,10 +91,7 @@ export function reduceSunSight(input: SightReductionInput): SightReductionResult
     parallaxCorrection,
     totalAltitudeCorrection,
     observedAltitude,
-    interceptDegrees,
-    interceptMinutes,
-    interceptNauticalMiles: Math.abs(interceptMinutes),
-    direction,
+    ...intercept,
     azimuth: ((input.azimuth % 360) + 360) % 360,
   };
 }
