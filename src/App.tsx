@@ -89,6 +89,8 @@ export default function App() {
     }
   }, [currentSun, draft.sextantAltitude, draft.indexCorrection, draft.eyeHeight, draft.limb]);
 
+  const reduction = reductionState.result;
+
   const plotGeometry = useMemo((): SightPlotGeometry | null => {
     if (!reductionState.result) return null;
     try {
@@ -209,7 +211,6 @@ export default function App() {
     } finally { setLoading(false); }
   }
 
-  const reduction = reductionState.result;
   return (
     <main className="app-shell">
       <header className="topbar">
@@ -274,7 +275,7 @@ export default function App() {
               <div><span>RMS RESIDUAL</span><strong>{plottedState.fixResult.fix.rmsResidualNauticalMiles.toFixed(3)} NM</strong></div>
               <div><span>MAX RESIDUAL</span><strong>{plottedState.fixResult.fix.maxResidualNauticalMiles.toFixed(3)} NM</strong></div>
             </div>}
-            {sights.length >= 2 && !fixPosition && <div className="fix-warning" role="status">{plottedState.fixResult.message}</div>}
+            {sights.length >= 2 && plottedState.fixResult.status !== "solved" && <div className="fix-warning" role="status">{plottedState.fixResult.message}</div>}
           </section>
 
           <section className="panel data-panel" aria-live="polite">
