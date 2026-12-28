@@ -198,7 +198,7 @@ export default function App() {
                 <DataRow label={"Semidiameter · " + draft.limb + " limb"} value={formatAngle(reduction.semidiameterCorrection)} />
                 <DataRow label="Parallax in altitude" value={formatAngle(reduction.parallaxCorrection)} />
                 <DataRow label="Observed altitude · Ho" value={formatAngle(reduction.observedAltitude)} />
-                <DataRow label="Computed altitude · Hc" value={formatAngle(currentSun.computedAltitude)} />
+                <DataRow label="Computed altitude · Hc" value={formatAngle(currentSun!.computedAltitude)} />
               </div>
               <p className="source-note">Convention: positive Ho − Hc = Toward; negative = Away. One arcminute of altitude equals one nautical mile of intercept.</p>
             </>}
