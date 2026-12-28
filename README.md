@@ -40,6 +40,12 @@ The API expects date, time in **UT1**, and latitude/longitude in decimal degrees
 
 Browser-to-USNO requests must be verified for CORS in the deployed environment. GitHub Pages does not provide a server-side proxy. Do not silently substitute UTC for UT1.
 
+## Interactive map
+
+The sight workspace uses MapLibre GL JS to plot the assumed position (AP), Sun azimuth (Zn), determinative point (DP) and line of position (LOP) over a reference basemap. The default raster source is OpenStreetMap; visible attribution is included on the map. You can override the tile template with `VITE_MAP_TILE_URL` at build time.
+
+The basemap is **not a nautical chart** and must not be used for navigation. OpenStreetMap's public tile service is best-effort, has no SLA and is subject to its usage policy: https://operations.osmfoundation.org/policies/tiles/. The application does not prefetch tiles; normal browser caching is respected. For production-scale usage, configure a suitable tile provider or host tiles yourself.
+
 ## Important
 
 This project is under active development and is **not for navigational use**. All astronomical calculations and plotted results must be validated against trusted independent references before operational use.
