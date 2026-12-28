@@ -9,7 +9,11 @@ import {
 import type { FeatureCollection, Geometry } from "geojson";
 import workerUrl from "maplibre-gl/dist/maplibre-gl-worker.mjs?worker&url";
 import "maplibre-gl/dist/maplibre-gl.css";
-import { destinationPoint } from "../../services/navigation/geodesy";
+import {
+  sampleGeodesicLine,
+  splitLineAtAntimeridian,
+  unwrapLongitudeNear,
+} from "../../services/navigation/geodesy";
 import type { GeographicPoint, SightPlotGeometry } from "../../services/navigation/geodesy";
 
 setWorkerUrl(workerUrl);
@@ -38,6 +42,10 @@ const mapStyle = {
   layers: [{ id: "openstreetmap-raster", type: "raster" as const, source: "openstreetmap-raster" }],
 };
 
+function lineGeometry(points: GeographicPoint[]): Geometry {
+  return { type: "MultiLineString", coordinates: splitLineAtAntimeridian(points) };
+}
+
 function buildOverlay(
   assumedPosition: GeographicPoint,
   azimuth: number | null,
@@ -52,17 +60,11 @@ function buildOverlay(
 
   features.push(point([assumedPosition.longitude, assumedPosition.latitude], "assumed-position", "AP"));
   if (azimuth !== null) {
-    const azimuthEnd = destinationPoint(assumedPosition, azimuth, 30);
+    const azimuthPoints = sampleGeodesicLine(assumedPosition, azimuth, 0, 30);
     features.push({
       type: "Feature",
       properties: { kind: "azimuth", label: "Zn" },
-      geometry: {
-        type: "LineString",
-        coordinates: [
-          [assumedPosition.longitude, assumedPosition.latitude],
-          [azimuthEnd.longitude, azimuthEnd.latitude],
-        ],
-      },
+      geometry: lineGeometry(azimuthPoints),
     });
   }
   if (geometry) {
@@ -71,16 +73,16 @@ function buildOverlay(
       "determinative-point",
       "DP",
     ));
+    const lopPoints = sampleGeodesicLine(
+      geometry.determinativePoint,
+      geometry.lineOfPosition.bearing,
+      -geometry.lineOfPosition.lengthNauticalMiles / 2,
+      geometry.lineOfPosition.lengthNauticalMiles / 2,
+    );
     features.push({
       type: "Feature",
       properties: { kind: "line-of-position", label: "LOP" },
-      geometry: {
-        type: "LineString",
-        coordinates: [
-          [geometry.lineOfPosition.start.longitude, geometry.lineOfPosition.start.latitude],
-          [geometry.lineOfPosition.end.longitude, geometry.lineOfPosition.end.latitude],
-        ],
-      },
+      geometry: lineGeometry(lopPoints),
     });
   }
   return { type: "FeatureCollection", features };
@@ -97,7 +99,7 @@ function fitSight(map: MapLibreMap, state: OverlayState) {
     state.geometry.lineOfPosition.start,
     state.geometry.lineOfPosition.end,
   ];
-  const longitudes = points.map((point) => point.longitude);
+  const longitudes = points.map((point) => unwrapLongitudeNear(point.longitude, state.assumedPosition.longitude));
   const latitudes = points.map((point) => point.latitude);
   map.fitBounds([
     [Math.min(...longitudes), Math.min(...latitudes)],
