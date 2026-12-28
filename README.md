@@ -42,7 +42,9 @@ Browser-to-USNO requests must be verified for CORS in the deployed environment. 
 
 ## Interactive map
 
-The sight workspace uses MapLibre GL JS to plot the assumed position (AP), Sun azimuth (Zn), determinative point (DP) and line of position (LOP) over a reference basemap. The default raster source is OpenStreetMap; visible attribution is included on the map. You can override the tile template with `VITE_MAP_TILE_URL` at build time.
+The sight workspace uses MapLibre GL JS to plot multiple assumed positions (AP), azimuths (Zn), determinative points (DP) and lines of position (LOP) over a reference basemap. A multi-LOP least-squares fix is calculated when at least two suitable lines are available. Earlier observations are advanced to the latest observation time using entered course and speed over ground (COG/SOG); no fix is reported for different observation times until the required DR data is provided. See [docs/POSITION-FIX.md](docs/POSITION-FIX.md) for the calculation and limitations.
+
+The default raster source is OpenStreetMap; visible attribution is included on the map. You can override the tile template with `VITE_MAP_TILE_URL` at build time.
 
 The basemap is **not a nautical chart** and must not be used for navigation. OpenStreetMap's public tile service is best-effort, has no SLA and is subject to its usage policy: https://operations.osmfoundation.org/policies/tiles/. The application does not prefetch tiles; normal browser caching is respected. For production-scale usage, configure a suitable tile provider or host tiles yourself.
 
