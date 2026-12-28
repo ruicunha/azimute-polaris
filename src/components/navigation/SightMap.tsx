@@ -105,7 +105,7 @@ function fitSight(map: MapLibreMap, state: OverlayState) {
     map.easeTo({ center: [state.assumedPosition.longitude, state.assumedPosition.latitude], zoom: 7, duration: 500 });
     return;
   }
-  const points: GeographicPoint[] = [state.assumedPosition, ...state.sights.flatMap((sight) => [
+  const points: GeographicPoint[] = [...(state.sights.length ? [] : [state.assumedPosition]), ...state.sights.flatMap((sight) => [
     sight.geometry.assumedPosition,
     sight.geometry.determinativePoint,
     sight.geometry.lineOfPosition.start,
