@@ -28,23 +28,19 @@ describe("multiple LOP position fix", () => {
     expect(result.fix.rmsResidualNauticalMiles).toBeLessThan(1e-6);
   });
 
-  it("uses least squares for three or more LOPs and reports residuals", () => {
-    const offsetLine: LineOfPosition = {
-      start: destinationPoint(expected, 270, 40),
-      end: destinationPoint(expected, 90, 40),
-      bearing: 90,
-      lengthNauticalMiles: 80,
-    };
+  it("uses least squares for three or more LOPs and reports cross-track residuals", () => {
+    const offsetCentre = destinationPoint(expected, 0, 0.3);
     const result = intersectLinesOfPosition([
       lineThrough(expected, 90),
       lineThrough(expected, 0),
-      offsetLine,
+      lineThrough(offsetCentre, 45),
     ], expected);
     expect(result.status).toBe("solved");
     if (result.status !== "solved") return;
     expect(result.fix.observationCount).toBe(3);
     expect(result.fix.residualsNauticalMiles).toHaveLength(3);
-    expect(result.fix.maxResidualNauticalMiles).toBeLessThan(1e-6);
+    expect(result.fix.maxResidualNauticalMiles).toBeGreaterThan(0.001);
+    expect(result.fix.maxResidualNauticalMiles).toBeLessThan(0.3);
   });
 
   it("rejects parallel LOPs", () => {
