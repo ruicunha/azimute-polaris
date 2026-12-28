@@ -40,6 +40,10 @@ function directPoint(origin: GeographicPoint, bearingDegrees: number, signedDist
     normalizeBearing(bearingDegrees),
     signedDistanceNm * METRES_PER_NAUTICAL_MILE,
   );
+  if (typeof result.lat2 !== "number" || typeof result.lon2 !== "number" ||
+      !Number.isFinite(result.lat2) || !Number.isFinite(result.lon2)) {
+    throw new Error("WGS84 geodesic calculation did not return a valid destination.");
+  }
   return { latitude: result.lat2, longitude: normalizeLongitude(result.lon2) };
 }
 
