@@ -5,12 +5,27 @@ import type { CelestialBodyData } from "./services/astronomy/astronomical-data-p
 import { reduceSunSight } from "./services/navigation/sight-reduction";
 import type { SightReductionResult, SunLimb } from "./services/navigation/sight-reduction";
 import { buildSightPlotGeometry } from "./services/navigation/geodesy";
-import type { SightPlotGeometry } from "./services/navigation/geodesy";
+import type { GeographicPoint, SightPlotGeometry } from "./services/navigation/geodesy";
+import { advanceSightGeometry, intersectLinesOfPosition } from "./services/navigation/position-fix";
+import type { PositionFixResult } from "./services/navigation/position-fix";
 import { SightMap } from "./components/navigation/SightMap";
+import type { SightMapEntry } from "./components/navigation/SightMap";
 
 interface SightDraft {
   date: string; timeUt1: string; latitude: string; longitude: string;
   sextantAltitude: string; indexCorrection: string; eyeHeight: string; limb: SunLimb;
+}
+interface StoredSight {
+  id: string;
+  observedAt: string;
+  timestamp: number;
+  hs: number;
+  ho: number;
+  hc: number;
+  azimuth: number;
+  interceptNauticalMiles: number;
+  direction: "toward" | "away" | "zero";
+  geometry: SightPlotGeometry;
 }
 const today = () => {
   const now = new Date();
@@ -36,8 +51,15 @@ export default function App() {
   const [sunContextKey, setSunContextKey] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
+  const [sights, setSights] = useState<StoredSight[]>(() => {
+    try { return JSON.parse(localStorage.getItem("azimute-polaris:sights") ?? "[]") as StoredSight[]; }
+    catch { return []; }
+  });
+  const [courseOverGround, setCourseOverGround] = useState("");
+  const [speedOverGround, setSpeedOverGround] = useState("");
 
   useEffect(() => { localStorage.setItem("azimute-polaris:sight-draft", JSON.stringify(draft)); }, [draft]);
+  useEffect(() => { localStorage.setItem("azimute-polaris:sights", JSON.stringify(sights)); }, [sights]);
 
   const position = useMemo(() => ({ latitude: Number(draft.latitude), longitude: Number(draft.longitude) }), [draft.latitude, draft.longitude]);
   const positionLabel = useMemo(() =>
@@ -78,6 +100,92 @@ export default function App() {
       );
     } catch { return null; }
   }, [position, reductionState.result]);
+
+  const plottedState = useMemo(() => {
+    if (sights.length < 2) return {
+      entries: sights,
+      fixResult: { status: "insufficient-lines", message: "Add at least two sights to calculate a fix." } as PositionFixResult,
+      timeTransferMessage: null as string | null,
+    };
+    const ordered = [...sights].sort((a, b) => a.timestamp - b.timestamp);
+    const fixEpoch = ordered[ordered.length - 1].timestamp;
+    const needsTransfer = ordered.some((sight) => sight.timestamp < fixEpoch);
+    let speed = 0;
+    let course = 0;
+    if (needsTransfer) {
+      if (speedOverGround.trim() === "") return {
+        entries: ordered,
+        fixResult: { status: "insufficient-lines", message: "Enter SOG to transfer earlier LOPs to the latest observation time." } as PositionFixResult,
+        timeTransferMessage: "Observations have different times. Enter course and speed over ground to advance the earlier LOPs.",
+      };
+      speed = Number(speedOverGround);
+      course = courseOverGround.trim() === "" ? 0 : Number(courseOverGround);
+      if (!Number.isFinite(speed) || speed < 0 || !Number.isFinite(course) || course < 0 || course >= 360) return {
+        entries: ordered,
+        fixResult: { status: "insufficient-lines", message: "Enter valid COG (0°–less than 360°) and non-negative SOG." } as PositionFixResult,
+        timeTransferMessage: "Check the course and speed over ground values.",
+      };
+      if (speed > 0 && courseOverGround.trim() === "") return {
+        entries: ordered,
+        fixResult: { status: "insufficient-lines", message: "COG is required when SOG is greater than zero." } as PositionFixResult,
+        timeTransferMessage: "Enter course over ground as well as speed.",
+      };
+    }
+    const transferred = ordered.map((sight) => {
+      const elapsedHours = (fixEpoch - sight.timestamp) / 3_600_000;
+      const geometry = elapsedHours > 0 && speed > 0
+        ? advanceSightGeometry(sight.geometry, course, speed, elapsedHours)
+        : sight.geometry;
+      return { ...sight, geometry };
+    });
+    const origin = transferred[0].geometry.assumedPosition;
+    const fixResult = intersectLinesOfPosition(
+      transferred.map((sight) => sight.geometry.lineOfPosition),
+      origin,
+    );
+    return {
+      entries: transferred,
+      fixResult,
+      timeTransferMessage: needsTransfer
+        ? "Earlier LOPs advanced to the latest sight time using the entered COG/SOG."
+        : "All observations share the same UT1 epoch; no time transfer was required.",
+    };
+  }, [sights, courseOverGround, speedOverGround]);
+
+  const mapSights = useMemo<SightMapEntry[]>(() => {
+    if (plottedState.entries.length) return plottedState.entries.map((sight) => ({
+      id: sight.id, azimuth: sight.azimuth, geometry: sight.geometry,
+    }));
+    if (plotGeometry && reduction) return [{
+      id: "preview", azimuth: reduction.azimuth, geometry: plotGeometry,
+    }];
+    return [];
+  }, [plottedState.entries, plotGeometry, reduction]);
+
+  const fixPosition = plottedState.fixResult.status === "solved"
+    ? plottedState.fixResult.fix.position : null;
+
+  function addCurrentSight() {
+    if (!currentSun || !reduction || !plotGeometry) return;
+    const timestamp = Date.parse(draft.date + "T" + draft.timeUt1 + "Z");
+    if (!Number.isFinite(timestamp)) { setError("Enter a valid observation date and UT1 time."); return; }
+    const observedAt = draft.date + " " + draft.timeUt1 + " UT1";
+    if (sights.some((sight) => sight.timestamp === timestamp && sight.hs === Number(draft.sextantAltitude))) {
+      setError("This observation is already in the plotting session."); return;
+    }
+    setSights((current) => [...current, {
+      id: crypto.randomUUID(), observedAt, timestamp,
+      hs: Number(draft.sextantAltitude), ho: reduction.observedAltitude,
+      hc: currentSun.computedAltitude, azimuth: reduction.azimuth,
+      interceptNauticalMiles: reduction.interceptNauticalMiles,
+      direction: reduction.direction, geometry: plotGeometry,
+    }]);
+    setError(null);
+  }
+
+  function removeSight(id: string) {
+    setSights((current) => current.filter((sight) => sight.id !== id));
+  }
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault(); setError(null);
@@ -136,22 +244,37 @@ export default function App() {
             <label>Observed limb<select value={draft.limb} onChange={(e) => update("limb", e.target.value as SunLimb)}><option value="lower">Lower limb</option><option value="upper">Upper limb</option><option value="centre">Centre</option></select></label>
           </div>
           <button className="primary-button" type="submit" disabled={loading}>{loading ? "Retrieving ephemeris…" : "Reduce Sun sight"} <span aria-hidden="true">↗</span></button>
+          <button className="secondary-button" type="button" onClick={addCurrentSight} disabled={!reduction || !plotGeometry}>Add sight to fix <span aria-hidden="true">＋</span></button>
           <p className="form-note">Provider: U.S. Naval Observatory · Public API</p>
           {error && <div className="error-state form-error" role="alert"><strong>Calculation request failed</strong><span>{error}</span><small>If this is a browser CORS error, the provider can be moved behind a backend without changing the sight workspace.</small></div>}
         </form>
 
         <div className="main-column">
           <section className="panel plot-panel">
-            <div className="panel-heading"><div><p className="eyebrow">02 / PLOTTING BOARD</p><h2>Azimuth &amp; LOP construction</h2></div><span className="plot-status">{reduction ? "LOP CALCULATED" : currentSun ? "AZIMUTH AVAILABLE" : "AWAITING SIGHT DATA"}</span></div>
+            <div className="panel-heading"><div><p className="eyebrow">02 / PLOTTING BOARD</p><h2>Azimuth &amp; LOP construction</h2></div><span className="plot-status">{fixPosition ? "FIX CALCULATED" : sights.length + " SIGHTS · " + (reduction ? "READY TO ADD" : "SESSION")}</span></div>
             <div className="plot-meta"><span>ASSUMED POSITION</span><strong>{positionLabel}</strong><span className="plot-meta-spacer" /><span>BEARING REFERENCE</span><strong>TRUE NORTH</strong></div>
-            <SightMap assumedPosition={position} azimuth={currentSun?.azimuth ?? null} geometry={plotGeometry} />
-            <div className="plot-legend"><span><i className="legend-ap" /> Assumed position</span><span><i className="legend-az" /> Zn / intercept</span><span><i className="legend-lop" /> Line of position</span></div>
-            <div className="construction-note"><span className="note-icon">i</span><p>{reduction ? "The determinative point and perpendicular LOP are plotted as geographic overlays. This basemap is for reference only and is not an official nautical chart." : "Retrieve the Sun ephemeris and enter Hs to plot the azimuth, determinative point and line of position on the map."}</p></div>
-            {plotGeometry && <div className="geographic-results">
-              <div><span>DETERMINATIVE POINT</span><strong>{formatCoordinate(plotGeometry.determinativePoint.latitude, "N", "S")} · {formatCoordinate(plotGeometry.determinativePoint.longitude, "E", "W")}</strong></div>
-              <div><span>LOP START</span><strong>{formatCoordinate(plotGeometry.lineOfPosition.start.latitude, "N", "S")} · {formatCoordinate(plotGeometry.lineOfPosition.start.longitude, "E", "W")}</strong></div>
-              <div><span>LOP END</span><strong>{formatCoordinate(plotGeometry.lineOfPosition.end.latitude, "N", "S")} · {formatCoordinate(plotGeometry.lineOfPosition.end.longitude, "E", "W")}</strong></div>
+            <div className="fix-controls">
+              <div><label>Course over ground <span className="field-unit">COG · °T</span><input type="number" min="0" max="359.9999" step="0.1" placeholder="Required for time transfer" value={courseOverGround} onChange={(event) => setCourseOverGround(event.target.value)} /></label></div>
+              <div><label>Speed over ground <span className="field-unit">SOG · knots</span><input type="number" min="0" step="0.1" placeholder="Required for time transfer" value={speedOverGround} onChange={(event) => setSpeedOverGround(event.target.value)} /></label></div>
+            </div>
+            <SightMap assumedPosition={position} sights={mapSights} fixPosition={fixPosition} />
+            <div className="session-sights">
+              <div className="session-sights-heading"><strong>Plotting session · {sights.length} sights</strong><span>latest sight defines fix epoch</span></div>
+              {sights.length === 0 && <p className="empty-state">Reduce a sight and select “Add sight to fix” to build a multi-observation plot.</p>}
+              {sights.map((sight, index) => <div className="session-sight" key={sight.id}>
+                <span className="session-sight-index">LOP {index + 1}</span>
+                <span className="session-sight-detail"><strong>{sight.observedAt}</strong><small>Hs {sight.hs.toFixed(4)}° · Zn {sight.azimuth.toFixed(2)}° · {sight.interceptNauticalMiles.toFixed(2)} NM {sight.direction.toUpperCase()}</small></span>
+                <button type="button" className="remove-sight" onClick={() => removeSight(sight.id)} aria-label={"Remove sight " + (index + 1)}>×</button>
+              </div>)}
+            </div>
+            <div className="plot-legend"><span><i className="legend-ap" /> Assumed position</span><span><i className="legend-az" /> Azimuths</span><span><i className="legend-lop" /> LOPs</span><span><i className="legend-fix" /> Estimated fix</span></div>
+            <div className="construction-note"><span className="note-icon">i</span><p>{plottedState.timeTransferMessage ?? (reduction ? "Add this reduced observation to the session. LOPs at different times require DR transfer before a fix can be calculated." : "Retrieve the Sun ephemeris and enter Hs to plot an observation. Add at least two sights to calculate a fix.")} The basemap is for reference only and is not an official nautical chart.</p></div>
+            {fixPosition && plottedState.fixResult.status === "solved" && <div className="geographic-results fix-results">
+              <div><span>ESTIMATED POSITION · {plottedState.fixResult.fix.observationCount} LOPS</span><strong>{formatCoordinate(fixPosition.latitude, "N", "S")} · {formatCoordinate(fixPosition.longitude, "E", "W")}</strong></div>
+              <div><span>RMS RESIDUAL</span><strong>{plottedState.fixResult.fix.rmsResidualNauticalMiles.toFixed(3)} NM</strong></div>
+              <div><span>MAX RESIDUAL</span><strong>{plottedState.fixResult.fix.maxResidualNauticalMiles.toFixed(3)} NM</strong></div>
             </div>}
+            {sights.length >= 2 && !fixPosition && <div className="fix-warning" role="status">{plottedState.fixResult.message}</div>}
           </section>
 
           <section className="panel data-panel" aria-live="polite">
