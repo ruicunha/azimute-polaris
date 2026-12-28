@@ -9,8 +9,8 @@ import {
 import type { FeatureCollection, Geometry } from "geojson";
 import workerUrl from "maplibre-gl/dist/maplibre-gl-worker.mjs?worker&url";
 import "maplibre-gl/dist/maplibre-gl.css";
-import { destinationPoint } from "../services/navigation/geodesy";
-import type { GeographicPoint, SightPlotGeometry } from "../services/navigation/geodesy";
+import { destinationPoint } from "../../services/navigation/geodesy";
+import type { GeographicPoint, SightPlotGeometry } from "../../services/navigation/geodesy";
 
 setWorkerUrl(workerUrl);
 
@@ -21,6 +21,22 @@ interface SightMapProps {
 }
 
 type OverlayProperties = { kind: "assumed-position" | "azimuth" | "determinative-point" | "line-of-position"; label: string };
+type OverlayState = { assumedPosition: GeographicPoint; azimuth: number | null; geometry: SightPlotGeometry | null };
+
+const tileTemplate = import.meta.env.VITE_MAP_TILE_URL || "https://tile.openstreetmap.org/{z}/{x}/{y}.png";
+const mapStyle = {
+  version: 8 as const,
+  sources: {
+    "openstreetmap-raster": {
+      type: "raster" as const,
+      tiles: [tileTemplate],
+      tileSize: 256,
+      attribution: '<a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer">© OpenStreetMap contributors</a>',
+      maxzoom: 19,
+    },
+  },
+  layers: [{ id: "openstreetmap-raster", type: "raster" as const, source: "openstreetmap-raster" }],
+};
 
 function buildOverlay(
   assumedPosition: GeographicPoint,
@@ -70,28 +86,51 @@ function buildOverlay(
   return { type: "FeatureCollection", features };
 }
 
+function fitSight(map: MapLibreMap, state: OverlayState) {
+  if (!state.geometry) {
+    map.easeTo({ center: [state.assumedPosition.longitude, state.assumedPosition.latitude], duration: 500 });
+    return;
+  }
+  const points = [
+    state.assumedPosition,
+    state.geometry.determinativePoint,
+    state.geometry.lineOfPosition.start,
+    state.geometry.lineOfPosition.end,
+  ];
+  const longitudes = points.map((point) => point.longitude);
+  const latitudes = points.map((point) => point.latitude);
+  map.fitBounds([
+    [Math.min(...longitudes), Math.min(...latitudes)],
+    [Math.max(...longitudes), Math.max(...latitudes)],
+  ], { padding: 70, maxZoom: 10, duration: 500 });
+}
+
 export function SightMap({ assumedPosition, azimuth, geometry }: SightMapProps) {
   const containerRef = useRef<HTMLDivElement | null>(null);
   const mapRef = useRef<MapLibreMap | null>(null);
+  const latestStateRef = useRef<OverlayState>({ assumedPosition, azimuth, geometry });
   const [mapStatus, setMapStatus] = useState<"loading" | "ready" | "error">("loading");
+  latestStateRef.current = { assumedPosition, azimuth, geometry };
 
   useEffect(() => {
     if (!containerRef.current || mapRef.current) return;
     const map = new MapLibreMap({
       container: containerRef.current,
-      style: "https://demotiles.maplibre.org/style.json",
-      center: [assumedPosition.longitude, assumedPosition.latitude],
+      style: mapStyle,
+      center: [latestStateRef.current.assumedPosition.longitude, latestStateRef.current.assumedPosition.latitude],
       zoom: 7,
-      attributionControl: true,
+      maxZoom: 19,
+      attributionControl: { compact: false },
       cooperativeGestures: true,
     });
     mapRef.current = map;
     map.addControl(new NavigationControl({ visualizePitch: false }), "top-right");
     map.addControl(new ScaleControl({ unit: "nautical" }), "bottom-left");
     map.once("load", () => {
+      const initialState = latestStateRef.current;
       map.addSource("celestial-sight", {
         type: "geojson",
-        data: buildOverlay(assumedPosition, azimuth, geometry),
+        data: buildOverlay(initialState.assumedPosition, initialState.azimuth, initialState.geometry),
       });
       map.addLayer({
         id: "sight-azimuth",
@@ -113,7 +152,7 @@ export function SightMap({ assumedPosition, azimuth, geometry }: SightMapProps) 
         source: "celestial-sight",
         filter: ["==", ["geometry-type"], "Point"],
         paint: {
-          "circle-radius": ["match", ["get", "kind"], "assumed-position", 6, 6],
+          "circle-radius": 6,
           "circle-color": ["match", ["get", "kind"], "assumed-position", "#f0f3f5", "determinative-point", "#76b7d0", "#f0f3f5"],
           "circle-stroke-color": "#071827",
           "circle-stroke-width": 2,
@@ -127,6 +166,7 @@ export function SightMap({ assumedPosition, azimuth, geometry }: SightMapProps) 
         layout: { "text-field": ["get", "label"], "text-size": 11, "text-offset": [0, 1.4], "text-anchor": "top" },
         paint: { "text-color": "#e9f1f3", "text-halo-color": "#071827", "text-halo-width": 1.5 },
       });
+      fitSight(map, initialState);
       setMapStatus("ready");
     });
     map.on("error", (event) => {
@@ -136,37 +176,28 @@ export function SightMap({ assumedPosition, azimuth, geometry }: SightMapProps) 
       map.remove();
       mapRef.current = null;
     };
-    // The map instance is deliberately created once. Overlay data is updated in the next effect.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   useEffect(() => {
     const map = mapRef.current;
-    if (!map || !map.isStyleLoaded()) return;
-    const source = map.getSource("celestial-sight") as GeoJSONSource | undefined;
-    if (!source) return;
-    source.setData(buildOverlay(assumedPosition, azimuth, geometry));
-    if (geometry) {
-      map.fitBounds([
-        [
-          Math.min(assumedPosition.longitude, geometry.lineOfPosition.start.longitude, geometry.lineOfPosition.end.longitude),
-          Math.min(assumedPosition.latitude, geometry.lineOfPosition.start.latitude, geometry.lineOfPosition.end.latitude),
-        ],
-        [
-          Math.max(assumedPosition.longitude, geometry.lineOfPosition.start.longitude, geometry.lineOfPosition.end.longitude),
-          Math.max(assumedPosition.latitude, geometry.lineOfPosition.start.latitude, geometry.lineOfPosition.end.latitude),
-        ],
-      ], { padding: 70, maxZoom: 10, duration: 500 });
-    } else {
-      map.easeTo({ center: [assumedPosition.longitude, assumedPosition.latitude], duration: 500 });
-    }
+    if (!map) return;
+    const updateOverlay = () => {
+      const source = map.getSource("celestial-sight") as GeoJSONSource | undefined;
+      if (!source) return;
+      const state = latestStateRef.current;
+      source.setData(buildOverlay(state.assumedPosition, state.azimuth, state.geometry));
+      fitSight(map, state);
+    };
+    if (map.isStyleLoaded()) updateOverlay();
+    else map.once("load", updateOverlay);
+    return () => { map.off("load", updateOverlay); };
   }, [assumedPosition, azimuth, geometry]);
 
   return (
     <div className="map-frame">
       <div ref={containerRef} className="sight-map" aria-label="Interactive map showing the assumed position, Sun azimuth, determinative point and line of position" />
       {mapStatus === "loading" && <div className="map-overlay-state">Loading map tiles…</div>}
-      {mapStatus === "error" && <div className="map-overlay-state map-error">Map style or tiles could not be loaded. Check the network connection.</div>}
+      {mapStatus === "error" && <div className="map-overlay-state map-error">Some map resources could not be loaded. Check the network connection.</div>}
       <div className="map-disclaimer">REFERENCE BASEMAP · NOT A NAUTICAL CHART</div>
     </div>
   );
