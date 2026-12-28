@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { reduceSunSight } from "./sight-reduction";
+import { calculateIntercept, reduceSunSight } from "./sight-reduction";
 import { buildSightPlotGeometry, destinationPoint } from "./geodesy";
 
 const corrections = { refraction: -0.01, semidiameter: 0.266, parallax: 0.001, sum: 0.257 };
@@ -61,6 +61,19 @@ describe("reduceSunSight", () => {
       sextantAltitude: 91, indexCorrection: 0, heightOfEyeMetres: 0,
       limb: "lower", computedAltitude: 20, azimuth: 0, altitudeCorrections: corrections,
     })).toThrow(/Sextant altitude/);
+  });
+});
+
+describe("published sight-reduction reference", () => {
+  it("reproduces the 5.5 NM Away intercept in the American Nautical Services Pub. 249 example", () => {
+    // Published worked example: Ho 63°17.5', Hc 63°23.0', Zn 119°.
+    // The source reports an intercept of 5.5 NM Away.
+    const ho = 63 + 17.5 / 60;
+    const hc = 63 + 23 / 60;
+    const result = calculateIntercept(ho, hc);
+    expect(result.interceptMinutes).toBeCloseTo(-5.5, 8);
+    expect(result.interceptNauticalMiles).toBeCloseTo(5.5, 8);
+    expect(result.direction).toBe("away");
   });
 });
 
