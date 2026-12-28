@@ -6,6 +6,7 @@ import { reduceSunSight } from "./services/navigation/sight-reduction";
 import type { SightReductionResult, SunLimb } from "./services/navigation/sight-reduction";
 import { buildSightPlotGeometry } from "./services/navigation/geodesy";
 import type { SightPlotGeometry } from "./services/navigation/geodesy";
+import { SightMap } from "./components/navigation/SightMap";
 
 interface SightDraft {
   date: string; timeUt1: string; latitude: string; longitude: string;
@@ -143,9 +144,9 @@ export default function App() {
           <section className="panel plot-panel">
             <div className="panel-heading"><div><p className="eyebrow">02 / PLOTTING BOARD</p><h2>Azimuth &amp; LOP construction</h2></div><span className="plot-status">{reduction ? "LOP CALCULATED" : currentSun ? "AZIMUTH AVAILABLE" : "AWAITING SIGHT DATA"}</span></div>
             <div className="plot-meta"><span>ASSUMED POSITION</span><strong>{positionLabel}</strong><span className="plot-meta-spacer" /><span>BEARING REFERENCE</span><strong>TRUE NORTH</strong></div>
-            <AzimuthPlot azimuth={currentSun?.azimuth ?? null} reduction={reduction} />
+            <SightMap assumedPosition={position} azimuth={currentSun?.azimuth ?? null} geometry={plotGeometry} />
             <div className="plot-legend"><span><i className="legend-ap" /> Assumed position</span><span><i className="legend-az" /> Zn / intercept</span><span><i className="legend-lop" /> Line of position</span></div>
-            <div className="construction-note"><span className="note-icon">i</span><p>{reduction ? "The determinative point and perpendicular LOP are calculated geodesically. The drawing is a schematic bearing view; use the coordinates below for geographic plotting." : "Enter Hs and retrieve the Sun's ephemeris to calculate Ho, the intercept and the LOP."}</p></div>
+            <div className="construction-note"><span className="note-icon">i</span><p>{reduction ? "The determinative point and perpendicular LOP are plotted as geographic overlays. This basemap is for reference only and is not an official nautical chart." : "Retrieve the Sun ephemeris and enter Hs to plot the azimuth, determinative point and line of position on the map."}</p></div>
             {plotGeometry && <div className="geographic-results">
               <div><span>DETERMINATIVE POINT</span><strong>{formatCoordinate(plotGeometry.determinativePoint.latitude, "N", "S")} · {formatCoordinate(plotGeometry.determinativePoint.longitude, "E", "W")}</strong></div>
               <div><span>LOP START</span><strong>{formatCoordinate(plotGeometry.lineOfPosition.start.latitude, "N", "S")} · {formatCoordinate(plotGeometry.lineOfPosition.start.longitude, "E", "W")}</strong></div>
@@ -210,34 +211,6 @@ export default function App() {
   );
 }
 
-function AzimuthPlot({ azimuth, reduction }: { azimuth: number | null; reduction: SightReductionResult | null }) {
-  const centre = 250, radius = 190;
-  const radians = (azimuth ?? 0) * Math.PI / 180;
-  const endpoint = azimuth === null ? null : { x: centre + Math.sin(radians) * radius, y: centre - Math.cos(radians) * radius };
-  const signedBearing = reduction?.direction === "away" ? (azimuth ?? 0) + 180 : (azimuth ?? 0);
-  const interceptPixels = reduction ? Math.min(145, Math.max(0, reduction.interceptNauticalMiles * 2)) : 0;
-  const pointRadians = signedBearing * Math.PI / 180;
-  const point = { x: centre + Math.sin(pointRadians) * interceptPixels, y: centre - Math.cos(pointRadians) * interceptPixels };
-  const lopRadians = ((azimuth ?? 0) + 90) * Math.PI / 180;
-  const lopStart = { x: point.x - Math.sin(lopRadians) * 145, y: point.y + Math.cos(lopRadians) * 145 };
-  const lopEnd = { x: point.x + Math.sin(lopRadians) * 145, y: point.y - Math.cos(lopRadians) * 145 };
-  return (
-    <div className="plot-canvas">
-      <svg viewBox="0 0 500 500" role="img" aria-label={reduction ? "Schematic azimuth and line of position plot" : "Schematic azimuth plotting board"}>
-        <defs><pattern id="plot-grid" width="25" height="25" patternUnits="userSpaceOnUse"><path d="M 25 0 L 0 0 0 25" fill="none" stroke="rgba(150,180,194,.10)" strokeWidth=".7" /></pattern></defs>
-        <rect width="500" height="500" fill="url(#plot-grid)" />
-        {[65,125,185].map((r) => <circle key={r} cx={centre} cy={centre} r={r} className="range-ring" />)}
-        <path d="M250 28 V472 M28 250 H472" className="plot-axis" />
-        <path d="M250 48 l-6 12 h12 z" className="north-arrow" />
-        <text x="250" y="23" textAnchor="middle" className="compass-label">N</text><text x="477" y="254" textAnchor="end" className="compass-label">E</text><text x="250" y="490" textAnchor="middle" className="compass-label">S</text><text x="23" y="254" className="compass-label">W</text>
-        {endpoint && <g><line x1={centre} y1={centre} x2={endpoint.x} y2={endpoint.y} className="azimuth-line" /><text x={endpoint.x + (endpoint.x < centre ? -12 : 12)} y={endpoint.y - 12} textAnchor={endpoint.x < centre ? "end" : "start"} className="azimuth-label">Zn {azimuth?.toFixed(1)}°</text></g>}
-        {reduction && <g><line x1={lopStart.x} y1={lopStart.y} x2={lopEnd.x} y2={lopEnd.y} className="lop-line" /><circle cx={point.x} cy={point.y} r="5" className="dp-point" /><text x={point.x + 10} y={point.y - 10} className="dp-label">DP</text></g>}
-        <circle cx={centre} cy={centre} r="7" className="ap-point" /><circle cx={centre} cy={centre} r="14" className="ap-halo" /><text x="265" y="274" className="ap-label">AP</text>
-      </svg>
-      <div className="plot-scale">SCHEMATIC BEARING VIEW · NOT A GEOGRAPHIC CHART · INTERCEPT SCALE COMPRESSED</div>
-    </div>
-  );
-}
 function DataValue({ label, value }: { label: string; value: string }) { return <div className="data-value"><span>{label}</span><strong>{value}</strong></div>; }
 function DataRow({ label, value }: { label: string; value: string }) { return <div className="data-row"><span>{label}</span><strong>{value}</strong></div>;
 }
