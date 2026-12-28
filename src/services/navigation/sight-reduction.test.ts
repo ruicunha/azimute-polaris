@@ -75,15 +75,17 @@ describe("published sight-reduction reference", () => {
 });
 
 describe("WGS84 geodesy", () => {
-  it("matches the GeographicLib Wellington-to-Salamanca inverse reference distance", () => {
-    const point = destinationPoint({ latitude: -41.32, longitude: 174.81 }, 225, 0);
-    expect(point.latitude).toBeCloseTo(-41.32, 10);
-    expect(point.longitude).toBeCloseTo(174.81, 10);
+  it("matches the published GeographicLib WGS84 direct example", () => {
+    // GeographicLib reference: 20,000 km SW of Perth.
+    const distanceNm = 20_000_000 / 1852;
+    const point = destinationPoint({ latitude: -32.06, longitude: 115.74 }, 225, distanceNm);
+    expect(point.latitude).toBeCloseTo(32.11195529, 7);
+    expect(point.longitude).toBeCloseTo(-63.95925278, 7);
   });
 
   it("uses ellipsoidal distances for a 60 NM northward run", () => {
     const point = destinationPoint({ latitude: 0, longitude: 0 }, 0, 60);
-    expect(point.latitude).toBeCloseTo(0.9993, 3);
+    expect(point.latitude).toBeCloseTo(1.00493432818, 8);
     expect(point.longitude).toBeCloseTo(0, 8);
   });
 
