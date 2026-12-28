@@ -47,6 +47,26 @@ function directPoint(origin: GeographicPoint, bearingDegrees: number, signedDist
   return { latitude: result.lat2, longitude: normalizeLongitude(result.lon2) };
 }
 
+export interface InverseGeodesicResult {
+  distanceNauticalMiles: number;
+  initialBearing: number;
+}
+
+/** WGS84 ellipsoidal inverse geodesic. */
+export function inverseGeodesic(start: GeographicPoint, end: GeographicPoint): InverseGeodesicResult {
+  validatePoint(start);
+  validatePoint(end);
+  const result = WGS84.Inverse(start.latitude, start.longitude, end.latitude, end.longitude);
+  if (typeof result.s12 !== "number" || typeof result.azi1 !== "number" ||
+      !Number.isFinite(result.s12) || !Number.isFinite(result.azi1)) {
+    throw new Error("WGS84 inverse geodesic calculation did not return valid values.");
+  }
+  return {
+    distanceNauticalMiles: result.s12 / METRES_PER_NAUTICAL_MILE,
+    initialBearing: normalizeBearing(result.azi1),
+  };
+}
+
 /** WGS84 ellipsoidal direct geodesic. Distances are expressed in nautical miles. */
 export function destinationPoint(
   origin: GeographicPoint,
