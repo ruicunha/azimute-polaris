@@ -60,9 +60,16 @@ function buildOverlay(state: OverlayState): FeatureCollection<Geometry, OverlayP
     geometry: { type: "Point" as const, coordinates },
   });
 
-  features.push(point([state.assumedPosition.longitude, state.assumedPosition.latitude], "assumed-position", "AP"));
+  if (state.sights.length === 0) {
+    features.push(point([state.assumedPosition.longitude, state.assumedPosition.latitude], "assumed-position", "AP"));
+  }
   state.sights.forEach((sight, index) => {
     const { geometry, azimuth } = sight;
+    features.push(point(
+      [geometry.assumedPosition.longitude, geometry.assumedPosition.latitude],
+      "assumed-position",
+      "AP" + (index + 1),
+    ));
     const azimuthPoints = sampleGeodesicLine(geometry.assumedPosition, azimuth, 0, 30);
     features.push({
       type: "Feature",
@@ -94,7 +101,12 @@ function buildOverlay(state: OverlayState): FeatureCollection<Geometry, OverlayP
 }
 
 function fitSight(map: MapLibreMap, state: OverlayState) {
+  if (state.sights.length === 0 && !state.fixPosition) {
+    map.easeTo({ center: [state.assumedPosition.longitude, state.assumedPosition.latitude], zoom: 7, duration: 500 });
+    return;
+  }
   const points: GeographicPoint[] = [state.assumedPosition, ...state.sights.flatMap((sight) => [
+    sight.geometry.assumedPosition,
     sight.geometry.determinativePoint,
     sight.geometry.lineOfPosition.start,
     sight.geometry.lineOfPosition.end,
