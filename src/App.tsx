@@ -240,3 +240,4 @@ function AzimuthPlot({ azimuth, reduction }: { azimuth: number | null; reduction
 }
 function DataValue({ label, value }: { label: string; value: string }) { return <div className="data-value"><span>{label}</span><strong>{value}</strong></div>; }
 function DataRow({ label, value }: { label: string; value: string }) { return <div className="data-row"><span>{label}</span><strong>{value}</strong></div>;
+}
