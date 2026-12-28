@@ -23,6 +23,8 @@ jobs:
         run: npm install
       - name: Audit dependencies
         run: npm audit --audit-level=moderate
+      - name: Verify MapLibre dependency
+        run: npm ls maplibre-gl
       - name: Run navigation calculation tests
         run: npm test
       - name: Type-check and build
