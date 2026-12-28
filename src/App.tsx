@@ -5,7 +5,7 @@ import type { CelestialBodyData } from "./services/astronomy/astronomical-data-p
 import { reduceSunSight } from "./services/navigation/sight-reduction";
 import type { SightReductionResult, SunLimb } from "./services/navigation/sight-reduction";
 import { buildSightPlotGeometry } from "./services/navigation/geodesy";
-import type { GeographicPoint, SightPlotGeometry } from "./services/navigation/geodesy";
+import type { SightPlotGeometry } from "./services/navigation/geodesy";
 import { advanceSightGeometry, intersectLinesOfPosition } from "./services/navigation/position-fix";
 import type { PositionFixResult } from "./services/navigation/position-fix";
 import { SightMap } from "./components/navigation/SightMap";
