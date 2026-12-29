@@ -115,7 +115,7 @@ def main() -> None:
         "records": records,
     }
     args.output.parent.mkdir(parents=True, exist_ok=True)
-    args.output.write_text(json.dumps(payload, separators=(",", ":")) + "\\n", encoding="utf-8")
+    args.output.write_text(json.dumps(payload, separators=(",", ":")) + "\n", encoding="utf-8")
     print(f"Wrote {len(records)} records to {args.output} ({args.output.stat().st_size:,} bytes)")
 
 
