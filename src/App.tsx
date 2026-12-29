@@ -212,7 +212,7 @@ export default function App() {
     setSights((current) => [...current, {
       id: crypto.randomUUID(), observedAt, timestamp,
       hs: parseAngle(draft.sextantAltitude), ho: reduction.observedAltitude,
-      hc: currentSun.computedAltitude, azimuth: reduction.azimuth,
+      hc: currentBody.computedAltitude, azimuth: reduction.azimuth,
       interceptNauticalMiles: reduction.interceptNauticalMiles,
       direction: reduction.direction, body: currentBody.object, bodyKind: currentBody.kind, geometry: plotGeometry,
     }]);
@@ -289,7 +289,7 @@ export default function App() {
             </div>
             {(currentBody?.kind === "sun" || currentBody?.kind === "moon" || draft.body === "Sun") && <label>{t("Observed limb", language)}<select value={draft.limb} onChange={(e) => update("limb", e.target.value as SunLimb)}><option value="lower">{t("Lower limb", language)}</option><option value="upper">{t("Upper limb", language)}</option><option value="centre">{t("Centre", language)}</option></select></label>}
           </div>
-          <button className="primary-button" type="submit" disabled={loading}>{loading ? t("Retrieving ephemeris…", language) : t("Reduce Sun sight", language)} <span aria-hidden="true">↗</span></button>
+          <button className="primary-button" type="submit" disabled={loading}>{loading ? t("Retrieving ephemeris…", language) : t("Retrieve celestial data", language)} <span aria-hidden="true">↗</span></button>
           <button className="secondary-button" type="button" onClick={addCurrentSight} disabled={!reduction || !plotGeometry}>{t("Add sight to fix", language)}<span aria-hidden="true">＋</span></button>
           <p className="form-note">{t("Provider: U.S. Naval Observatory · Public API", language)}</p>
           {error && <div className="error-state form-error" role="alert"><strong>{t("Calculation request failed", language)}</strong><span>{t(error, language)}</span><small>{t("If this is a browser CORS error, the provider can be moved behind a backend without changing the sight workspace.", language)}</small></div>}
@@ -326,7 +326,7 @@ export default function App() {
           <section className="panel data-panel" aria-live="polite">
             <div className="panel-heading"><div><p className="eyebrow">{t("03 / ASTRONOMICAL DATA", language)}</p><h2>{t("Celestial body data", language)}</h2></div><span className="sun-symbol">☼</span></div>
             {loading && <p className="empty-state">{t("Requesting USNO celestial-navigation data…", language)}</p>}
-            {!loading && !currentSun && <p className="empty-state">{t("No ephemeris loaded for the current date, time and assumed position.", language)}</p>}
+            {!loading && !currentBody && <p className="empty-state">{t("No ephemeris loaded for the current date, time and assumed position.", language)}</p>}
             {currentBody && <>
               <div className="data-grid">
                 <DataValue label={t("Greenwich hour angle · GHA", language)} value={formatAngle(currentBody.gha)} />
@@ -338,7 +338,7 @@ export default function App() {
                 <DataRow label={t("Refraction", language)} value={formatAngle(currentBody.altitudeCorrections.refraction)} />
                 <DataRow label={t("Semidiameter", language)} value={formatAngle(currentBody.altitudeCorrections.semidiameter)} />
                 <DataRow label={t("Parallax in altitude", language)} value={formatAngle(currentBody.altitudeCorrections.parallax)} />
-                <DataRow label={t("USNO sum (lower limb)", language)} value={formatAngle(currentBody.altitudeCorrections.sum)} />
+                <DataRow label={t("USNO correction sum", language)} value={formatAngle(currentBody.altitudeCorrections.sum)} />
               </div>
               <p className="source-note">{t("Source: USNO Celestial Navigation API · Time interpreted as UT1 · sea-level standard-refraction assumptions.", language)}</p>
             </>}
