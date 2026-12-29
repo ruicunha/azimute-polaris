@@ -47,7 +47,7 @@ export function StarFinder({ language, onSelect }: Props) {
     try {
       lat = parseCoordinate(latitude, "latitude");
       lon = parseCoordinate(longitude, "longitude");
-      if (!date || !/^([01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d$/.test(timeUt1)) throw new Error("Enter a valid observation date and UT1 time.");
+      if (!date || !/^([01]\d|2[0-3]):[0-5]\d:[0-5]\d$/.test(timeUt1)) throw new Error("Enter a valid observation date and UT1 time.");
       const low = Number(minimum), high = Number(maximum);
       if (!Number.isFinite(low) || !Number.isFinite(high) || low < -90 || high > 90 || low > high) throw new Error("Enter a valid altitude range between −90° and 90°.");
     } catch (cause) {
