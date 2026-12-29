@@ -245,7 +245,7 @@ export default function App() {
   return (
     <main className="app-shell">
       <header className="topbar">
-        <a className="brand" href="./" aria-label={t(t("Azimute Polaris home", language), language)}><span className="brand-mark">✳</span><span><strong>AZIMUTE</strong><em>POLARIS</em></span></a>
+        <a className="brand" href="./" aria-label={t("Azimute Polaris home", language)}><span className="brand-mark">✳</span><span><strong>AZIMUTE</strong><em>POLARIS</em></span></a>
         <div className="topbar-right"><span className="connection-indicator"><i />{t("LOCAL WORKSPACE", language)}</span><span className="product-label">{t("CELESTIAL NAVIGATION", language)}</span>
           <details className="settings-menu"><summary>{t("SETTINGS", language)}</summary><div className="settings-popover">
             <label>{t("Language", language)}<select value={language} onChange={(event) => setLanguage(event.target.value as Language)}>{languageOptions.map((option) => <option key={option.value} value={option.value}>{option.label}</option>)}</select></label>
@@ -322,16 +322,16 @@ export default function App() {
             {!loading && !currentSun && <p className="empty-state">{t("No ephemeris loaded for the current date, time and assumed position.", language)}</p>}
             {currentSun && <>
               <div className="data-grid">
-                <DataValue label={t(t("Greenwich hour angle · GHA", language), language)} value={formatAngle(currentSun.gha)} />
-                <DataValue label={t(t("Declination · Dec", language), language)} value={formatAngle(currentSun.declination)} />
-                <DataValue label={t(t("Computed altitude · Hc", language), language)} value={formatAngle(currentSun!.computedAltitude)} />
-                <DataValue label={t(t("True azimuth · Zn", language), language)} value={formatAngle(currentSun.azimuth)} />
+                <DataValue label={t("Greenwich hour angle · GHA", language)} value={formatAngle(currentSun.gha)} />
+                <DataValue label={t("Declination · Dec", language)} value={formatAngle(currentSun.declination)} />
+                <DataValue label={t("Computed altitude · Hc", language)} value={formatAngle(currentSun!.computedAltitude)} />
+                <DataValue label={t("True azimuth · Zn", language)} value={formatAngle(currentSun.azimuth)} />
               </div>
               <div className="corrections"><div className="correction-heading"><h3>{t("USNO altitude corrections · degrees", language)}</h3><span>{t("LOWER LIMB BASIS", language)}</span></div>
-                <DataRow label={t(t("Refraction", language), language)} value={formatAngle(currentSun.altitudeCorrections.refraction)} />
-                <DataRow label={t(t("Semidiameter", language), language)} value={formatAngle(currentSun.altitudeCorrections.semidiameter)} />
-                <DataRow label={t(t("Parallax in altitude", language), language)} value={formatAngle(currentSun.altitudeCorrections.parallax)} />
-                <DataRow label={t(t("USNO sum (lower limb)", language), language)} value={formatAngle(currentSun.altitudeCorrections.sum)} />
+                <DataRow label={t("Refraction", language)} value={formatAngle(currentSun.altitudeCorrections.refraction)} />
+                <DataRow label={t("Semidiameter", language)} value={formatAngle(currentSun.altitudeCorrections.semidiameter)} />
+                <DataRow label={t("Parallax in altitude", language)} value={formatAngle(currentSun.altitudeCorrections.parallax)} />
+                <DataRow label={t("USNO sum (lower limb)", language)} value={formatAngle(currentSun.altitudeCorrections.sum)} />
               </div>
               <p className="source-note">{t("Source: USNO Celestial Navigation API · Time interpreted as UT1 · sea-level standard-refraction assumptions.", language)}</p>
             </>}
@@ -355,13 +355,13 @@ export default function App() {
                 <div><span>Ho − Hc</span><strong>{reduction.interceptMinutes >= 0 ? "+" : ""}{reduction.interceptMinutes.toFixed(2)}′</strong></div>
               </div>
               <div className="corrections">
-                <DataRow label={t(t("Apparent altitude · Ha", language), language)} value={formatAngle(reduction.apparentAltitude)} />
-                <DataRow label={t(t("Dip (height of eye)", language), language)} value={formatAngle(reduction.dipCorrection)} />
-                <DataRow label={t(t("Refraction", language), language)} value={formatAngle(reduction.refractionCorrection)} />
+                <DataRow label={t("Apparent altitude · Ha", language)} value={formatAngle(reduction.apparentAltitude)} />
+                <DataRow label={t("Dip (height of eye)", language)} value={formatAngle(reduction.dipCorrection)} />
+                <DataRow label={t("Refraction", language)} value={formatAngle(reduction.refractionCorrection)} />
                 <DataRow label={t("Semidiameter · ", language) + draft.limb + t(" limb", language)} value={formatAngle(reduction.semidiameterCorrection)} />
-                <DataRow label={t(t("Parallax in altitude", language), language)} value={formatAngle(reduction.parallaxCorrection)} />
-                <DataRow label={t(t("Observed altitude · Ho", language), language)} value={formatAngle(reduction.observedAltitude)} />
-                <DataRow label={t(t("Computed altitude · Hc", language), language)} value={formatAngle(currentSun!.computedAltitude)} />
+                <DataRow label={t("Parallax in altitude", language)} value={formatAngle(reduction.parallaxCorrection)} />
+                <DataRow label={t("Observed altitude · Ho", language)} value={formatAngle(reduction.observedAltitude)} />
+                <DataRow label={t("Computed altitude · Hc", language)} value={formatAngle(currentSun!.computedAltitude)} />
               </div>
               <p className="source-note">{t("Convention: positive Ho − Hc = Toward; negative = Away. One arcminute of altitude equals one nautical mile of intercept.", language)}</p>
             </>}
