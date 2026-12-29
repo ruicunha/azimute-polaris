@@ -255,6 +255,98 @@ const translations: Record<Exclude<Language, "en">, Record<string, string>> = {
     "REFERENCE BASEMAP · NOT A NAUTICAL CHART": "MAPA DE REFERENCIA · NO ES UNA CARTA NÁUTICA"
   }
 };
+const additionalTranslations: Record<Exclude<Language, "en">, Record<string, string>> = {
+  "pt": {
+    "Plotting session": "Sessão de traçado",
+    "sights": "observações",
+    "Interactive map showing multiple celestial lines of position and the estimated fix": "Mapa interativo com várias linhas de posição celestes e a posição calculada",
+    "Loading map tiles…": "A carregar os mapas…",
+    "Some map resources could not be loaded. Check the network connection.": "Não foi possível carregar alguns recursos do mapa. Verifique a ligação à rede.",
+    "REFERENCE BASEMAP · NOT A NAUTICAL CHART": "MAPA DE REFERÊNCIA · NÃO É UMA CARTA NÁUTICA",
+    "Invalid degrees value in coordinate.": "Valor de graus inválido na coordenada.",
+    "Invalid minutes value in coordinate.": "Valor de minutos inválido na coordenada.",
+    "Invalid seconds value in coordinate.": "Valor de segundos inválido na coordenada.",
+    "Enter a latitude coordinate.": "Introduza uma coordenada de latitude.",
+    "Enter a longitude coordinate.": "Introduza uma coordenada de longitude.",
+    "Use only one coordinate hemisphere.": "Utilize apenas um hemisfério na coordenada.",
+    "Use N or S for latitude.": "Utilize N ou S para a latitude.",
+    "Use E or W for longitude.": "Utilize E ou W para a longitude.",
+    "Use DD, DMM or DMS coordinate notation.": "Utilize a notação DD, DMM ou DMS para as coordenadas.",
+    "Coordinate minutes must be at least 0 and less than 60.": "Os minutos da coordenada têm de ser iguais ou superiores a 0 e inferiores a 60.",
+    "Coordinate seconds must be at least 0 and less than 60.": "Os segundos da coordenada têm de ser iguais ou superiores a 0 e inferiores a 60.",
+    "Coordinate sign conflicts with its hemisphere.": "O sinal da coordenada é incompatível com o hemisfério.",
+    "Latitude must be within 90 degrees.": "A latitude tem de estar entre −90 e 90 graus.",
+    "Longitude must be within 180 degrees.": "A longitude tem de estar entre −180 e 180 graus.",
+    "Invalid latitude value.": "Valor de latitude inválido.",
+    "Invalid longitude value.": "Valor de longitude inválido.",
+    "Enter a sextant altitude.": "Introduza uma altura do sextante.",
+    "Sextant altitude must not include a hemisphere.": "A altura do sextante não deve incluir um hemisfério.",
+    "Use DD, DMM or DMS notation for sextant altitude.": "Utilize a notação DD, DMM ou DMS para a altura do sextante.",
+    "Sextant altitude must be between 0° and 90°.": "A altura do sextante tem de estar entre 0° e 90°.",
+    "Altitude minutes must be at least 0 and less than 60.": "Os minutos da altura têm de ser iguais ou superiores a 0 e inferiores a 60.",
+    "Altitude seconds must be at least 0 and less than 60.": "Os segundos da altura têm de ser iguais ou superiores a 0 e inferiores a 60.",
+    "At least two independent lines of position are required.": "São necessárias pelo menos duas linhas de posição independentes.",
+    "A line of position has zero usable length.": "Uma linha de posição não tem comprimento útil.",
+    "The lines of position are parallel or too close to parallel for a reliable fix.": "As linhas de posição são paralelas ou demasiado próximas para obter uma posição fiável.",
+    "The estimated intersection falls outside at least one plotted LOP segment.": "A interseção estimada fica fora de pelo menos um dos segmentos de LDP traçados.",
+    "Course over ground must be in [0°, 360°).": "O rumo sobre o fundo tem de estar no intervalo [0°, 360°).",
+    "Speed over ground cannot be negative.": "A velocidade sobre o fundo não pode ser negativa.",
+    "Elapsed time cannot be negative.": "O tempo decorrido não pode ser negativo.",
+    "Sextant altitude must be a finite number.": "A altura do sextante tem de ser um número finito.",
+    "Index correction must be a finite number.": "A correção do índice tem de ser um número finito.",
+    "Height of eye must be a finite number.": "A altura do olho tem de ser um número finito.",
+    "Computed altitude must be a finite number.": "A altura calculada tem de ser um número finito.",
+    "Azimuth must be a finite number.": "O azimute tem de ser um número finito.",
+    "Height of eye cannot be negative.": "A altura do olho não pode ser negativa.",
+    "Computed altitude must be between −90° and 90°.": "A altura calculada tem de estar entre −90° e 90°.",
+    "Reduced observed altitude is outside the valid range.": "A altura observada reduzida está fora do intervalo válido."
+  },
+  "es": {
+    "Plotting session": "Sesión de trazado",
+    "sights": "observaciones",
+    "Interactive map showing multiple celestial lines of position and the estimated fix": "Mapa interactivo con varias líneas de posición celestes y el punto calculado",
+    "Loading map tiles…": "Cargando mapas…",
+    "Some map resources could not be loaded. Check the network connection.": "No se pudieron cargar algunos recursos del mapa. Comprueba la conexión de red.",
+    "REFERENCE BASEMAP · NOT A NAUTICAL CHART": "MAPA DE REFERENCIA · NO ES UNA CARTA NÁUTICA",
+    "Invalid degrees value in coordinate.": "Valor de grados no válido en la coordenada.",
+    "Invalid minutes value in coordinate.": "Valor de minutos no válido en la coordenada.",
+    "Invalid seconds value in coordinate.": "Valor de segundos no válido en la coordenada.",
+    "Enter a latitude coordinate.": "Introduce una coordenada de latitud.",
+    "Enter a longitude coordinate.": "Introduce una coordenada de longitud.",
+    "Use only one coordinate hemisphere.": "Utiliza un solo hemisferio en la coordenada.",
+    "Use N or S for latitude.": "Utiliza N o S para la latitud.",
+    "Use E or W for longitude.": "Utiliza E o W para la longitud.",
+    "Use DD, DMM or DMS coordinate notation.": "Utiliza la notación DD, DMM o DMS para las coordenadas.",
+    "Coordinate minutes must be at least 0 and less than 60.": "Los minutos de la coordenada deben ser iguales o superiores a 0 e inferiores a 60.",
+    "Coordinate seconds must be at least 0 and less than 60.": "Los segundos de la coordenada deben ser iguales o superiores a 0 e inferiores a 60.",
+    "Coordinate sign conflicts with its hemisphere.": "El signo de la coordenada no coincide con su hemisferio.",
+    "Latitude must be within 90 degrees.": "La latitud debe estar entre −90 y 90 grados.",
+    "Longitude must be within 180 degrees.": "La longitud debe estar entre −180 y 180 grados.",
+    "Invalid latitude value.": "Valor de latitud no válido.",
+    "Invalid longitude value.": "Valor de longitud no válido.",
+    "Enter a sextant altitude.": "Introduce una altura sextante.",
+    "Sextant altitude must not include a hemisphere.": "La altura sextante no debe incluir un hemisferio.",
+    "Use DD, DMM or DMS notation for sextant altitude.": "Utiliza la notación DD, DMM o DMS para la altura sextante.",
+    "Sextant altitude must be between 0° and 90°.": "La altura sextante debe estar entre 0° y 90°.",
+    "Altitude minutes must be at least 0 and less than 60.": "Los minutos de la altura deben ser iguales o superiores a 0 e inferiores a 60.",
+    "Altitude seconds must be at least 0 and less than 60.": "Los segundos de la altura deben ser iguales o superiores a 0 e inferiores a 60.",
+    "At least two independent lines of position are required.": "Se necesitan al menos dos líneas de posición independientes.",
+    "A line of position has zero usable length.": "Una línea de posición no tiene longitud útil.",
+    "The lines of position are parallel or too close to parallel for a reliable fix.": "Las líneas de posición son paralelas o demasiado próximas para obtener un punto fiable.",
+    "The estimated intersection falls outside at least one plotted LOP segment.": "La intersección estimada queda fuera de al menos uno de los segmentos LDP trazados.",
+    "Course over ground must be in [0°, 360°).": "El rumbo sobre el fondo debe estar en el intervalo [0°, 360°).",
+    "Speed over ground cannot be negative.": "La velocidad sobre el fondo no puede ser negativa.",
+    "Elapsed time cannot be negative.": "El tiempo transcurrido no puede ser negativo.",
+    "Sextant altitude must be a finite number.": "La altura sextante debe ser un número finito.",
+    "Index correction must be a finite number.": "La corrección de índice debe ser un número finito.",
+    "Height of eye must be a finite number.": "La altura del ojo debe ser un número finito.",
+    "Computed altitude must be a finite number.": "La altura calculada debe ser un número finito.",
+    "Azimuth must be a finite number.": "El azimut debe ser un número finito.",
+    "Height of eye cannot be negative.": "La altura del ojo no puede ser negativa.",
+    "Computed altitude must be between −90° and 90°.": "La altura calculada debe estar entre −90° y 90°.",
+    "Reduced observed altitude is outside the valid range.": "La altura observada reducida está fuera del intervalo válido."
+  }
+};
 export function normalizeLanguage(value: unknown): Language { return value === "pt" || value === "es" ? value : "en"; }
 export function readLanguagePreference(storage: Pick<Storage, "getItem">): Language {
   try { return normalizeLanguage(storage.getItem(LANGUAGE_STORAGE_KEY)); } catch { return "en"; }
@@ -263,5 +355,6 @@ export function writeLanguagePreference(language: Language, storage: Pick<Storag
   try { storage.setItem(LANGUAGE_STORAGE_KEY, normalizeLanguage(language)); } catch { /* Storage may be unavailable. */ }
 }
 export function translate(key: string, language: Language): string {
-  return language === "en" ? key : translations[language][key] ?? key;
+  const value = language === "en" ? key : additionalTranslations[language][key] ?? translations[language][key] ?? key;
+  return value.replace(/&amp;/g, "&");
 }
