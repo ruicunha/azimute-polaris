@@ -212,7 +212,7 @@ export default function App() {
     setSights((current) => [...current, {
       id: crypto.randomUUID(), observedAt, timestamp,
       hs: parseAngle(draft.sextantAltitude), ho: reduction.observedAltitude,
-      hc: currentBody.computedAltitude, azimuth: reduction.azimuth,
+      hc: currentBody!.computedAltitude, azimuth: reduction.azimuth,
       interceptNauticalMiles: reduction.interceptNauticalMiles,
       direction: reduction.direction, body: currentBody.object, bodyKind: currentBody.kind, geometry: plotGeometry,
     }]);
@@ -369,7 +369,7 @@ export default function App() {
                 <DataRow label={t("Semidiameter · ", language) + ((currentBody?.kind === "sun" || currentBody?.kind === "moon") ? draft.limb + t(" limb", language) : t("not applicable", language))} value={formatAngle(reduction.semidiameterCorrection)} />
                 <DataRow label={t("Parallax in altitude", language)} value={formatAngle(reduction.parallaxCorrection)} />
                 <DataRow label={t("Observed altitude · Ho", language)} value={formatAngle(reduction.observedAltitude)} />
-                <DataRow label={t("Computed altitude · Hc", language)} value={formatAngle(currentBody.computedAltitude)} />
+                <DataRow label={t("Computed altitude · Hc", language)} value={formatAngle(currentBody!.computedAltitude)} />
               </div>
               <p className="source-note">{t("Convention: positive Ho − Hc = Toward; negative = Away. One arcminute of altitude equals one nautical mile of intercept.", language)}</p>
             </>}
