@@ -4,6 +4,7 @@ import type {
   CelestialBodyKind,
   CelestialNavigationRequest,
 } from "./astronomical-data-provider";
+import type { AlmanacBodyData, AlmanacDataProvider } from "./nautical-almanac";
 
 const USNO_CELNAV_ENDPOINT = "https://aa.usno.navy.mil/api/celnav";
 const PLANET_NAMES = new Set(["mercury", "venus", "mars", "jupiter", "saturn"]);
@@ -82,22 +83,48 @@ export function normalizeUsnoCelestialData(payload: UsnoCelnavResponse): Celesti
   return bodies;
 }
 
-export class UsnoCelnavProvider implements AstronomicalDataProvider {
+export function normalizeUsnoAlmanacData(payload: UsnoCelnavResponse): AlmanacBodyData[] {
+  if (payload.error) throw new Error("USNO calculation error: " + payload.error);
+  const bodies: AlmanacBodyData[] = [];
+  for (const body of payload.properties?.data ?? []) {
+    const kind = classifyBody(body);
+    const almanac = body.almanac_data;
+    if (!kind || !body.object || !almanac || !finite(almanac.gha) || !finite(almanac.dec)) continue;
+    const corrections = body.altitude_corrections;
+    const optionalFinite = (value: unknown) => finite(value) ? value : undefined;
+    const computedAltitude = optionalFinite(almanac.hc);
+    const azimuth = optionalFinite(almanac.zn);
+    bodies.push({
+      object: body.object.trim(), kind,
+      ...(typeof body.nav_star_number === "number" && Number.isFinite(body.nav_star_number)
+        ? { navigationStarNumber: body.nav_star_number } : {}),
+      gha: almanac.gha, declination: almanac.dec,
+      ...(computedAltitude === undefined ? {} : { computedAltitude }),
+      ...(azimuth === undefined ? {} : { azimuth }),
+      ...(corrections && [corrections.refr, corrections.sd, corrections.pa, corrections.sum].every(finite)
+        ? { altitudeCorrections: { refraction: corrections.refr!, semidiameter: corrections.sd!, parallax: corrections.pa!, sum: corrections.sum!, isCorrected: corrections.isCorrected ?? true } }
+        : {}),
+    });
+  }
+  return bodies;
+}
+
+export class UsnoCelnavProvider implements AstronomicalDataProvider, AlmanacDataProvider {
+  private async request(request: CelestialNavigationRequest): Promise<UsnoCelnavResponse> {
+    const query = new URLSearchParams({ date: request.date, time: request.timeUt1, coords: String(request.latitude) + ", " + String(request.longitude) });
+    const response = await fetch(USNO_CELNAV_ENDPOINT + "?" + query.toString(), { headers: { Accept: "application/json" } });
+    if (!response.ok) throw new Error("USNO request failed (HTTP " + response.status + ").");
+    return await response.json() as UsnoCelnavResponse;
+  }
+
+  async getAlmanacData(request: CelestialNavigationRequest): Promise<AlmanacBodyData[]> {
+    const bodies = normalizeUsnoAlmanacData(await this.request(request));
+    if (bodies.length === 0) throw new Error("USNO returned no almanac data for this time and position.");
+    return bodies;
+  }
+
   async getCelestialBodies(request: CelestialNavigationRequest): Promise<CelestialBodyData[]> {
-    const query = new URLSearchParams({
-      date: request.date,
-      time: request.timeUt1,
-      coords: String(request.latitude) + ", " + String(request.longitude),
-    });
-    const response = await fetch(USNO_CELNAV_ENDPOINT + "?" + query.toString(), {
-      headers: { Accept: "application/json" },
-    });
-
-    if (!response.ok) {
-      throw new Error("USNO request failed (HTTP " + response.status + ").");
-    }
-
-    const payload = (await response.json()) as UsnoCelnavResponse;
+    const payload = await this.request(request);
     const bodies = normalizeUsnoCelestialData(payload);
     if (bodies.length === 0) {
       throw new Error("USNO returned no navigational celestial bodies with complete altitude data for this time and position.");
