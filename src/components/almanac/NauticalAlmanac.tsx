@@ -11,7 +11,7 @@ interface Props { language: Language; }
 
 const nowUt1 = () => {
   const now = new Date();
-  return { date: now.toISOString().slice(0, 10), time: now.toISOString().slice(11, 19) };
+  return { date: now.toISOString().slice(0, 10), time: "12:00:00" };
 };
 const angle = (value: number) => value.toFixed(4) + "°";
 const declination = (value: number) => Math.abs(value).toFixed(4) + "° " + (value < 0 ? "S" : "N");
