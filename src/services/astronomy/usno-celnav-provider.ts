@@ -92,13 +92,15 @@ export function normalizeUsnoAlmanacData(payload: UsnoCelnavResponse): AlmanacBo
     if (!kind || !body.object || !almanac || !finite(almanac.gha) || !finite(almanac.dec)) continue;
     const corrections = body.altitude_corrections;
     const optionalFinite = (value: unknown) => finite(value) ? value : undefined;
+    const computedAltitude = optionalFinite(almanac.hc);
+    const azimuth = optionalFinite(almanac.zn);
     bodies.push({
       object: body.object.trim(), kind,
       ...(typeof body.nav_star_number === "number" && Number.isFinite(body.nav_star_number)
         ? { navigationStarNumber: body.nav_star_number } : {}),
       gha: almanac.gha, declination: almanac.dec,
-      ...(optionalFinite(almanac.hc) === undefined ? {} : { computedAltitude: almanac.hc }),
-      ...(optionalFinite(almanac.zn) === undefined ? {} : { azimuth: almanac.zn }),
+      ...(computedAltitude === undefined ? {} : { computedAltitude }),
+      ...(azimuth === undefined ? {} : { azimuth }),
       ...(corrections && [corrections.refr, corrections.sd, corrections.pa, corrections.sum].every(finite)
         ? { altitudeCorrections: { refraction: corrections.refr!, semidiameter: corrections.sd!, parallax: corrections.pa!, sum: corrections.sum!, isCorrected: corrections.isCorrected ?? true } }
         : {}),
