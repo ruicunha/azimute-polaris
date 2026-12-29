@@ -396,7 +396,7 @@ const additionalTranslations: Record<Exclude<Language, "en">, Record<string, str
     "Azimuth must be a finite number.": "O azimute tem de ser um número finito.",
     "Height of eye cannot be negative.": "A altura do olho não pode ser negativa.",
     "Computed altitude must be between −90° and 90°.": "A altura calculada tem de estar entre −90° e 90°.",
-    "Reduced observed altitude is outside the valid range.": "A altura observada reduzida está fora do intervalo válido."
+    "Reduced observed altitude is outside the valid range.": "A altura observada reduzida está fora do intervalo válido.",
     "SIGHTS": "OBSERVAÇÕES",
     "ALMANAC": "ALMANAQUE",
     "Workspace": "Área de trabalho",
@@ -494,7 +494,7 @@ const additionalTranslations: Record<Exclude<Language, "en">, Record<string, str
     "Azimuth must be a finite number.": "El azimut debe ser un número finito.",
     "Height of eye cannot be negative.": "La altura del ojo no puede ser negativa.",
     "Computed altitude must be between −90° and 90°.": "La altura calculada debe estar entre −90° y 90°.",
-    "Reduced observed altitude is outside the valid range.": "La altura observada reducida está fuera del intervalo válido."
+    "Reduced observed altitude is outside the valid range.": "La altura observada reducida está fuera del intervalo válido.",
     "SIGHTS": "OBSERVACIONES",
     "ALMANAC": "ALMANAQUE",
     "Workspace": "Espacio de trabajo",
