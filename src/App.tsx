@@ -193,10 +193,10 @@ export default function App() {
       id: sight.id, azimuth: sight.azimuth, geometry: sight.geometry, celestialBody: sight.celestialBody ?? "Sun",
     }));
     if (plotGeometry && reduction) return [{
-      id: "preview", azimuth: reduction.azimuth, geometry: plotGeometry,
+      id: "preview", azimuth: reduction.azimuth, geometry: plotGeometry, celestialBody: selectedBody?.object ?? "Sun",
     }];
     return [];
-  }, [plottedState.entries, plotGeometry, reduction]);
+  }, [plottedState.entries, plotGeometry, reduction, selectedBody]);
 
   const fixPosition = plottedState.fixResult.status === "solved"
     ? plottedState.fixResult.fix.position : null;
@@ -341,11 +341,11 @@ export default function App() {
                 <DataValue label={t("Computed altitude · Hc", language)} value={formatAngle(selectedBody.computedAltitude)} />
                 <DataValue label={t("True azimuth · Zn", language)} value={formatAngle(selectedBody.azimuth)} />
               </div>
-              <div className="corrections"><div className="correction-heading"><h3>{t("USNO altitude corrections · degrees", language)}</h3><span>{t("LOWER LIMB BASIS", language)}</span></div>
+              <div className="corrections"><div className="correction-heading"><h3>{t("USNO altitude corrections · degrees", language)}</h3><span>{selectedBody.kind === "sun" || selectedBody.kind === "moon" ? t("LOWER LIMB BASIS", language) : t("CENTRE OF LIGHT", language)}</span></div>
                 <DataRow label={t("Refraction", language)} value={formatAngle(selectedBody.altitudeCorrections.refraction)} />
                 <DataRow label={t("Semidiameter", language)} value={formatAngle(selectedBody.altitudeCorrections.semidiameter)} />
                 <DataRow label={t("Parallax in altitude", language)} value={formatAngle(selectedBody.altitudeCorrections.parallax)} />
-                <DataRow label={t("USNO sum (lower limb)", language)} value={formatAngle(selectedBody.altitudeCorrections.sum)} />
+                <DataRow label={t("USNO correction sum", language)} value={formatAngle(selectedBody.altitudeCorrections.sum)} />
               </div>
               <p className="source-note">{t("Source: USNO Celestial Navigation API · Time interpreted as UT1 · sea-level standard-refraction assumptions.", language)}</p>
             </>}
