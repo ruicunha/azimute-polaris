@@ -59,6 +59,7 @@ export default function App() {
   const [celestialContextKey, setCelestialContextKey] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
+  const [hiddenLopIds, setHiddenLopIds] = useState<string[]>([]);
   const [sights, setSights] = useState<StoredSight[]>(() => {
     try { return JSON.parse(localStorage.getItem("azimute-polaris:sights") ?? "[]") as StoredSight[]; }
     catch { return []; }
@@ -190,13 +191,13 @@ export default function App() {
 
   const mapSights = useMemo<SightMapEntry[]>(() => {
     if (plottedState.entries.length) return plottedState.entries.map((sight) => ({
-      id: sight.id, azimuth: sight.azimuth, bodyName: t(sight.body ?? "Sun", language), bodyKind: sight.bodyKind ?? "sun", geometry: sight.geometry,
+      id: sight.id, azimuth: sight.azimuth, bodyName: t(sight.body ?? "Sun", language), bodyKind: sight.bodyKind ?? "sun", showLop: !hiddenLopIds.includes(sight.id), geometry: sight.geometry,
     }));
     if (plotGeometry && reduction) return [{
-      id: "preview", azimuth: reduction.azimuth, bodyName: currentBody ? (currentBody.kind === "star" ? currentBody.object : t(currentBody.object, language)) : t("Sun", language), bodyKind: currentBody?.kind ?? "sun", geometry: plotGeometry,
+      id: "preview", azimuth: reduction.azimuth, bodyName: currentBody ? (currentBody.kind === "star" ? currentBody.object : t(currentBody.object, language)) : t("Sun", language), bodyKind: currentBody?.kind ?? "sun", showLop: true, geometry: plotGeometry,
     }];
     return [];
-  }, [plottedState.entries, plotGeometry, reduction, currentBody, language]);
+  }, [plottedState.entries, plotGeometry, reduction, currentBody, language, hiddenLopIds]);
 
   const fixPosition = plottedState.fixResult.status === "solved"
     ? plottedState.fixResult.fix.position : null;
@@ -221,6 +222,7 @@ export default function App() {
 
   function removeSight(id: string) {
     setSights((current) => current.filter((sight) => sight.id !== id));
+    setHiddenLopIds((current) => current.filter((hiddenId) => hiddenId !== id));
   }
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
@@ -309,7 +311,7 @@ export default function App() {
               <div className="session-sights-heading"><strong>{t("Plotting session", language)} · {sights.length} {t("sights", language)}</strong><span>{t("latest sight defines fix epoch", language)}</span></div>
               {sights.length === 0 && <p className="empty-state">{t("Reduce a sight and select “Add sight to fix” to build a multi-observation plot.", language)}</p>}
               {sights.map((sight, index) => <div className="session-sight" key={sight.id}>
-                <span className="session-sight-index">LOP {index + 1}</span>
+                <span className="session-sight-index"><input type="checkbox" checked={!hiddenLopIds.includes(sight.id)} onChange={(event) => setHiddenLopIds((current) => event.target.checked ? current.filter((id) => id !== sight.id) : [...current, sight.id])} aria-label={t("Show LOP on chart", language) + " " + (index + 1)} /> LOP {index + 1}</span>
                 <span className="session-sight-detail"><strong>{t(sight.body ?? "Sun", language)} · {sight.observedAt}</strong><small>Hs {sight.hs.toFixed(4)}° · Zn {sight.azimuth.toFixed(2)}° · {sight.interceptNauticalMiles.toFixed(2)} NM {sight.direction.toUpperCase()}</small></span>
                 <button type="button" className="remove-sight" onClick={() => removeSight(sight.id)} aria-label={t("Remove sight ", language) + (index + 1)}>×</button>
               </div>)}
