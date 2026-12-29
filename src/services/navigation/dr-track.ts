@@ -1,4 +1,4 @@
-import { destinationPoint } from "./geodesy";
+import { destinationPoint, inverseGeodesic } from "./geodesy";
 import type { GeographicPoint, SightPlotGeometry } from "./geodesy";
 
 const normalizeBearing = (bearing: number) => ((bearing % 360) + 360) % 360;
@@ -91,14 +91,18 @@ export function transferSightGeometry(
     const east = eastVelocity * hours;
     const north = northVelocity * hours;
     const move = (point: GeographicPoint) => translatePoint(point, east, north);
+    const lineStart = move(geometry.lineOfPosition.start);
+    const lineEnd = move(geometry.lineOfPosition.end);
+    const transferredLine = inverseGeodesic(lineStart, lineEnd);
     geometry = {
       ...geometry,
       assumedPosition: move(geometry.assumedPosition),
       determinativePoint: move(geometry.determinativePoint),
       lineOfPosition: {
-        ...geometry.lineOfPosition,
-        start: move(geometry.lineOfPosition.start),
-        end: move(geometry.lineOfPosition.end),
+        start: lineStart,
+        end: lineEnd,
+        bearing: transferredLine.initialBearing,
+        lengthNauticalMiles: transferredLine.distanceNauticalMiles,
       },
     };
     cursor = clippedEnd;
