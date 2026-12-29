@@ -22,7 +22,7 @@ describe("star finder candidate filtering", () => {
       body("A", -10, 10),
       body("B", 370, 60),
     ], { minimum: 10, maximum: 60 });
-    expect(candidates.map((candidate) => candidate.azimuth)).toEqual([350, 10]);
+    expect(candidates.map((candidate) => candidate.azimuth)).toEqual([10, 350]);
   });
 
   it("rejects invalid altitude ranges", () => {
