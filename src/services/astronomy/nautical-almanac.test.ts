@@ -53,5 +53,7 @@ describe("UT1 almanac time navigation", () => {
 
   it("rejects invalid date or time input", () => {
     expect(() => shiftUt1("not-a-date", "12:00:00", "hour", 1)).toThrow("Enter a valid UT1 date and time.");
+    expect(() => shiftUt1("2026-02-31", "12:00:00", "hour", 1)).toThrow("Enter a valid UT1 date and time.");
+    expect(() => shiftUt1("2026-02-28", "24:00:00", "hour", 1)).toThrow("Enter a valid UT1 date and time.");
   });
 });
