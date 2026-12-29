@@ -1,8 +1,9 @@
 import { describe, expect, it } from "vitest";
 import type { AlmanacBodyData } from "./nautical-almanac";
 import { filterStarFinderCandidates, lopCrossingAngle, rankCandidateGroups } from "./star-finder";
+import type { StarFinderCandidate } from "./star-finder";
 
-const body = (object: string, azimuth: number, altitude = 35): AlmanacBodyData => ({
+const body = (object: string, azimuth: number, altitude = 35): StarFinderCandidate => ({
   object, kind: "star", gha: 10, declination: 20, computedAltitude: altitude, azimuth,
 });
 
