@@ -128,7 +128,7 @@ const translations: Record<Exclude<Language, "en">, Record<string, string>> = {
     "Interactive map showing multiple celestial lines of position and the estimated fix": "Mapa interativo com várias linhas de posição celestes e a posição calculada",
     "Loading map tiles…": "A carregar os mapas…",
     "Some map resources could not be loaded. Check the network connection.": "Não foi possível carregar alguns recursos do mapa. Verifique a ligação à rede.",
-    "REFERENCE BASEMAP · NOT A NAUTICAL CHART": "MAPA DE REFERÊNCIA · NÃO É UMA CARTA NÁUTICA"
+    "BATHYMETRY REFERENCE · NOT FOR NAVIGATION": "BATIMETRIA DE REFERÊNCIA · NÃO UTILIZAR PARA NAVEGAÇÃO"
   },
   "es": {
     "LOCAL WORKSPACE": "ESPACIO LOCAL",
@@ -252,7 +252,7 @@ const translations: Record<Exclude<Language, "en">, Record<string, string>> = {
     "Interactive map showing multiple celestial lines of position and the estimated fix": "Mapa interactivo con varias líneas de posición celestes y el punto calculado",
     "Loading map tiles…": "Cargando mapas…",
     "Some map resources could not be loaded. Check the network connection.": "No se pudieron cargar algunos recursos del mapa. Comprueba la conexión de red.",
-    "REFERENCE BASEMAP · NOT A NAUTICAL CHART": "MAPA DE REFERENCIA · NO ES UNA CARTA NÁUTICA"
+    "BATHYMETRY REFERENCE · NOT FOR NAVIGATION": "BATIMETRÍA DE REFERENCIA · NO UTILIZAR PARA NAVEGACIÓN"
   }
 };
 const additionalTranslations: Record<Exclude<Language, "en">, Record<string, string>> = {
@@ -279,7 +279,7 @@ const additionalTranslations: Record<Exclude<Language, "en">, Record<string, str
     "Interactive map showing multiple celestial lines of position and the estimated fix": "Mapa interativo com várias linhas de posição celestes e a posição calculada",
     "Loading map tiles…": "A carregar os mapas…",
     "Some map resources could not be loaded. Check the network connection.": "Não foi possível carregar alguns recursos do mapa. Verifique a ligação à rede.",
-    "REFERENCE BASEMAP · NOT A NAUTICAL CHART": "MAPA DE REFERÊNCIA · NÃO É UMA CARTA NÁUTICA",
+    "BATHYMETRY REFERENCE · NOT FOR NAVIGATION": "BATIMETRIA DE REFERÊNCIA · NÃO UTILIZAR PARA NAVEGAÇÃO",
     "Invalid degrees value in coordinate.": "Valor de graus inválido na coordenada.",
     "Invalid minutes value in coordinate.": "Valor de minutos inválido na coordenada.",
     "Invalid seconds value in coordinate.": "Valor de segundos inválido na coordenada.",
@@ -341,7 +341,7 @@ const additionalTranslations: Record<Exclude<Language, "en">, Record<string, str
     "Interactive map showing multiple celestial lines of position and the estimated fix": "Mapa interactivo con varias líneas de posición celestes y el punto calculado",
     "Loading map tiles…": "Cargando mapas…",
     "Some map resources could not be loaded. Check the network connection.": "No se pudieron cargar algunos recursos del mapa. Comprueba la conexión de red.",
-    "REFERENCE BASEMAP · NOT A NAUTICAL CHART": "MAPA DE REFERENCIA · NO ES UNA CARTA NÁUTICA",
+    "BATHYMETRY REFERENCE · NOT FOR NAVIGATION": "BATIMETRÍA DE REFERENCIA · NO UTILIZAR PARA NAVEGACIÓN",
     "Invalid degrees value in coordinate.": "Valor de grados no válido en la coordenada.",
     "Invalid minutes value in coordinate.": "Valor de minutos no válido en la coordenada.",
     "Invalid seconds value in coordinate.": "Valor de segundos no válido en la coordenada.",

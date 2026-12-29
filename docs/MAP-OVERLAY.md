@@ -28,21 +28,18 @@ The map includes zoom, rotation and nautical-mile scale controls.
 
 ## Basemap and tiles
 
-The default basemap is the OpenStreetMap raster tile service:
-`https://tile.openstreetmap.org/{z}/{x}/{y}.png`
+The map uses the published Open Waters Seascape MapLibre style:
 
-The map displays visible attribution to OpenStreetMap contributors. Tile requests use normal browser HTTP caching; the application does not prefetch tiles or add cache-bypass headers.
+`https://tiles.openwaters.io/seascape/style.json?unit=m`
 
-The tile URL can be replaced at build time with `VITE_MAP_TILE_URL`, allowing a different OSM-derived or commercial tile provider to be configured without changing the map component.
+The complete style combines bathymetric depth shading, isobaths, spot soundings and drying areas with its land/base map. MapLibre loads its style, sprites, glyphs, raster tiles and vector tiles directly from Open Waters. The map attribution control displays the Open Waters attribution supplied by the style/TileJSON and a separate credit for OpenStreetMap contributors.
 
-The public OSM tile service is best-effort and has no SLA. It is not a guaranteed production tile backend. See the official policy: https://operations.osmfoundation.org/policies/tiles/.
+The Seascape tile compilation is documented as ODbL-licensed because its land/water boundary uses OpenStreetMap data. Individual source datasets can carry additional attribution or usage conditions; consult [the Seascape source and licence information](https://openwaters.io/charts/seascape/). The hosted tile service is best-effort and has no SLA. Tile requests use normal browser HTTP caching; the application does not prefetch tiles or add cache-bypass headers.
 
 ## Navigation safety
 
-This is a general-purpose reference basemap, **not an official nautical chart**. It does not contain validated soundings, depth contours, aids to navigation, chart corrections, or navigational warnings. The plotted sight geometry is an educational/development overlay only and must not be used as the sole basis for navigation.
+Seascape is community/open-data reference cartography, **not an official nautical chart and not for navigational use**. Its depths are approximate: source datasets have different ages, resolutions and vertical datums; depths are not consistently reduced to chart datum or corrected for tides/water level; gridded bathymetry can omit rocks, wrecks and other hazards. Global coverage is approximately 450 m resolution at low zoom, with higher-resolution regional data where available. The map does not replace official charts, notices to mariners or other navigational publications. The plotted sight geometry is an educational/development overlay only and must not be used as the sole basis for navigation.
 
-## Next mapping increments
+## Mapping architecture
 
-1. Add multiple sights and a visible intersection/estimated position solution.
-2. Introduce a chart-source abstraction for raster/vector nautical chart overlays, including licence and data provenance.
-3. Add chart scale, datum and source metadata and make non-chart basemap status unmistakable.
+The basemap style is isolated from celestial plotting geometry and observation state. Changing or failing to load the external style does not change sight reduction, geodesic calculations or stored observations.
