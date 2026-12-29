@@ -9,7 +9,7 @@ from __future__ import annotations
 
 import argparse
 import json
-from datetime import date, datetime, timedelta
+from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
 from typing import Any
 
@@ -56,11 +56,10 @@ def main() -> None:
 
     records: list[dict[str, Any]] = []
     samples_per_day = 1440 // args.step_minutes
-    for day_offset in range(args.days):
-        sample_date = start + timedelta(days=day_offset)
-        for sample_index in range(samples_per_day + 1):
+    total_samples = args.days * samples_per_day
+    for sample_index in range(total_samples + 1):
             total_minutes = sample_index * args.step_minutes
-            sample_day = sample_date + timedelta(days=total_minutes // 1440)
+            sample_day = start + timedelta(days=total_minutes // 1440)
             minute_of_day = total_minutes % 1440
             hour, minute = divmod(minute_of_day, 60)
             second = 0
@@ -93,7 +92,7 @@ def main() -> None:
     payload = {
         "schemaVersion": 1,
         "manifest": {
-            "generatedAtUtc": datetime.utcnow().replace(microsecond=0).isoformat() + "Z",
+            "generatedAtUtc": datetime.now(timezone.utc).replace(microsecond=0).isoformat().replace("+00:00", "Z"),
             "source": "JPL DE440s via Skyfield",
             "skyfieldVersion": "1.53",
             "ephemerisFile": EPHEMERIS_FILENAME,
