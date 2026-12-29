@@ -647,7 +647,7 @@ const additionalTranslations: Record<Exclude<Language, "en">, Record<string, str
     "Source: U.S. Naval Observatory Celestial Navigation API. This is a reference display, not an official published nautical almanac.": "Fuente: API de Navegación Celeste del U.S. Naval Observatory. Esta es una consulta de referencia, no una publicación oficial del almanaque náutico.",
     "Enter a valid UT1 date and time.": "Introduce una fecha y hora UT1 válidas.",
     "Unable to retrieve nautical almanac data.": "No se pudieron obtener los datos del almanaque náutico.",
-    "Enter valid latitude and longitude coordinates.": "Introduce coordenadas válidas de latitud y longitud."
+    "Enter valid latitude and longitude coordinates.": "Introduce coordenadas válidas de latitud y longitud.",
     "STAR FINDER": "BUSCADOR DE ESTRELLAS",
     "CELESTIAL NAVIGATION · PLANNING": "NAVEGACIÓN CELESTE · PLANIFICACIÓN",
     "Find your stars.": "Encuentra tus estrellas.",
