@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { formatCoordinate, parseCoordinate } from "./coordinates";
+import { formatCoordinate, parseAngle, parseCoordinate } from "./coordinates";
 
 describe("coordinate parsing", () => {
   it("parses signed and hemisphere decimal degrees", () => {
@@ -56,5 +56,30 @@ describe("coordinate formatting", () => {
 
   it("rejects invalid values", () => {
     expect(() => formatCoordinate(91, "latitude", "dd")).toThrow();
+  });
+});
+
+
+describe("sextant altitude parsing", () => {
+  it("parses decimal degrees, degrees and decimal minutes, and DMS", () => {
+    expect(parseAngle("42.3817")).toBeCloseTo(42.3817, 10);
+    expect(parseAngle("42° 22.902′")).toBeCloseTo(42.3817, 8);
+    expect(parseAngle("42° 22′ 54.12″")).toBeCloseTo(42.3817, 8);
+    expect(parseAngle("42 22,902")).toBeCloseTo(42.3817, 8);
+  });
+
+  it("accepts horizon and zenith boundaries", () => {
+    expect(parseAngle("0")).toBe(0);
+    expect(parseAngle("90° 0′ 0″")).toBe(90);
+    expect(() => parseAngle("90° 0.001′")).toThrow(/0° and 90°/);
+  });
+
+  it("rejects negative values, hemispheres, invalid subcomponents and malformed input", () => {
+    expect(() => parseAngle("-1")).toThrow(/0° and 90°/);
+    expect(() => parseAngle("42 N")).toThrow(/hemisphere/);
+    expect(() => parseAngle("42 60")).toThrow(/minutes/);
+    expect(() => parseAngle("42 20 60")).toThrow(/seconds/);
+    expect(() => parseAngle("91")).toThrow(/0° and 90°/);
+    expect(() => parseAngle("forty two")).toThrow();
   });
 });
