@@ -1,0 +1,45 @@
+# Offline ephemeris feasibility spike
+
+This directory contains a **build-time** generator experiment. It is not a runtime dependency of Azimute Polaris.
+
+## Generate a sample
+
+Requires Python 3.10+.
+
+```bash
+python -m venv .venv
+. .venv/bin/activate
+pip install -r tools/ephemeris-spike/requirements.txt
+python tools/ephemeris-spike/generate_sample.py --start 2026-01-01 --days 1 --step-minutes 60 --output /tmp/ephemeris-sample.json
+```
+
+On Windows PowerShell, activate with `.venv\\Scripts\\Activate.ps1`.
+
+Skyfield downloads JPL `de440s.bsp` on first run into `.cache/skyfield`. The browser application will never download this kernel. The output is a small JSON sample for inspection and validation; it is not committed as production data.
+
+## Current sample contents
+
+- Sun, Moon, Mercury, Venus, Mars, Jupiter and Saturn.
+- Geocentric apparent GHA and declination.
+- Distance in astronomical units, to support later derivation of horizontal parallax and semidiameter.
+- UT1 input timestamp and the Delta-T value used to derive TT.
+- A manifest recording source, generator, coverage, sampling interval and limitations.
+
+The first sample intentionally excludes navigational stars. Their HIP identifiers, astrometric epoch/proper-motion treatment and catalogue redistribution terms need to be established from a traceable catalogue source before bundling them.
+
+## Important time-scale limitation
+
+The generator calls Skyfield's `Timescale.ut1()`, so the input is explicitly UT1 and Skyfield derives TT using its built-in Delta-T model. For future dates, Delta-T is a prediction/model, not a measured UT1-UTC correction. The per-record value is retained for validation. This is not equivalent to obtaining future observed UT1 from IERS; future observed Earth rotation cannot be known in advance.
+
+The runtime design must retain this distinction and must not silently interpret the navigator's UT1 input as UTC.
+
+## Not yet implemented
+
+- A full 2026–2050 production dataset.
+- Navigational-star catalogue and star ephemerides.
+- Interpolation policy and tested error bounds.
+- Observer-dependent Hc/Zn and altitude corrections.
+- USNO parity report and comparison against published Nautical Almanac examples.
+- Final dataset licensing review and bundle-size assessment.
+
+Do not use this sample for navigation.
