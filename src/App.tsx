@@ -318,7 +318,8 @@ export default function App() {
             </div>
             <div className="plot-legend"><span><i className="legend-ap" />{t("Assumed position", language)}</span><span><i className="legend-az" />{t("Azimuths", language)}</span><span><i className="legend-lop" />{t("LOPs", language)}</span><span><i className="legend-fix" />{t("Estimated fix", language)}</span></div>
             <div className="construction-note"><span className="note-icon">i</span><p>{plottedState.timeTransferMessage ?? (reduction ? t("Add this reduced observation to the session. LOPs at different times require DR transfer before a fix can be calculated.", language) : t("Retrieve celestial data and enter Hs to plot an observation. Add at least two sights to calculate a fix.", language))} The basemap is for reference only and is not an official nautical chart.</p></div>
-            {fixPosition && plottedState.fixResult.status === "solved" && <div className="geographic-results fix-results">
+            {fixPosition && plottedState.fixResult.status === "solved" && <>
+            <div className="geographic-results fix-results">
               <div><span>ESTIMATED POSITION · {plottedState.fixResult.fix.observationCount} LOPS</span><strong>{formatCoordinate(fixPosition.latitude, "latitude", coordinateSettings.displayFormat)} · {formatCoordinate(fixPosition.longitude, "longitude", coordinateSettings.displayFormat)}</strong><button type="button" className="coordinate-copy" onClick={() => void copyPosition(fixPosition, "fix")} disabled={copyFeedback === "fix"}>{copyFeedback === "fix" ? t("COPIED", language) : t("COPY FIX", language)}</button></div>
               <div><span>{t("RMS RESIDUAL", language)}</span><strong>{plottedState.fixResult.fix.rmsResidualNauticalMiles.toFixed(3)} NM</strong></div>
               <div><span>{t("MAX RESIDUAL", language)}</span><strong>{plottedState.fixResult.fix.maxResidualNauticalMiles.toFixed(3)} NM</strong></div>
@@ -331,7 +332,7 @@ export default function App() {
               </> : <div><span>{t("UNCERTAINTY", language)}</span><strong>{t("Unavailable: two LOPs provide no residual degrees of freedom.", language)}</strong></div>}
             </div>
               <p className={plottedState.fixResult.fix.quality === "weak" ? "fix-warning" : "quality-note"}>{plottedState.fixResult.fix.quality === "weak" ? t("Weak LOP geometry: treat this position as indicative, not a reliable fix.", language) : t("The uncertainty ellipse is a residual-based 1σ estimate, not a guaranteed confidence region.", language)}</p>
-            }
+            </>}
             {sights.length >= 2 && plottedState.fixResult.status !== "solved" && <div className="fix-warning" role="status">{t(plottedState.fixResult.message, language)}</div>}
           </section>
 

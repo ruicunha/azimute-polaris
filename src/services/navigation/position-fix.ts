@@ -12,18 +12,6 @@ export interface PositionFix {
   rmsResidualNauticalMiles: number;
   maxResidualNauticalMiles: number;
   residualsNauticalMiles: number[];
-  crossingAnglesDegrees: number[];
-  conditionNumber: number;
-  uncertainty: {
-    method: "residual-based-1sigma";
-    degreesOfFreedom: number;
-    residualStandardDeviationNauticalMiles: number;
-    semiMajorAxisNauticalMiles: number;
-    semiMinorAxisNauticalMiles: number;
-    majorAxisBearingDegrees: number;
-  } | null;
-  cockedHat: GeographicPoint[] | null;
-  quality: "good" | "weak";
 }
 
 export type PositionFixResult =
@@ -92,87 +80,6 @@ function toGeographic(point: LocalPoint, origin: GeographicPoint): GeographicPoi
   return destinationPoint(origin, normalizeBearing(bearing), distance);
 }
 
-
-function lineIntersection(first: LocalLine, second: LocalLine): LocalPoint | null {
-  const dx1 = first.end.east - first.start.east;
-  const dy1 = first.end.north - first.start.north;
-  const dx2 = second.end.east - second.start.east;
-  const dy2 = second.end.north - second.start.north;
-  const denominator = dx1 * dy2 - dy1 * dx2;
-  if (Math.abs(denominator) < 1e-10) return null;
-  const dx = second.start.east - first.start.east;
-  const dy = second.start.north - first.start.north;
-  const firstFraction = (dx * dy2 - dy * dx2) / denominator;
-  const secondFraction = (dx * dy1 - dy * dx1) / denominator;
-  if (firstFraction < -0.02 || firstFraction > 1.02 || secondFraction < -0.02 || secondFraction > 1.02) return null;
-  return { east: first.start.east + firstFraction * dx1, north: first.start.north + firstFraction * dy1 };
-}
-
-function convexHull(points: LocalPoint[]): LocalPoint[] {
-  const unique = points.filter((point, index) => points.findIndex((other) =>
-    Math.abs(other.east - point.east) < 1e-7 && Math.abs(other.north - point.north) < 1e-7) === index);
-  if (unique.length < 3) return [];
-  const sorted = [...unique].sort((p, q) => p.east - q.east || p.north - q.north);
-  const cross = (o: LocalPoint, a: LocalPoint, b: LocalPoint) =>
-    (a.east - o.east) * (b.north - o.north) - (a.north - o.north) * (b.east - o.east);
-  const lower: LocalPoint[] = [];
-  for (const point of sorted) {
-    while (lower.length >= 2 && cross(lower[lower.length - 2], lower[lower.length - 1], point) <= 0) lower.pop();
-    lower.push(point);
-  }
-  const upper: LocalPoint[] = [];
-  for (const point of [...sorted].reverse()) {
-    while (upper.length >= 2 && cross(upper[upper.length - 2], upper[upper.length - 1], point) <= 0) upper.pop();
-    upper.push(point);
-  }
-  lower.pop(); upper.pop();
-  return [...lower, ...upper];
-}
-
-function calculateCockedHat(localLines: LocalLine[], origin: GeographicPoint): GeographicPoint[] | null {
-  const vertices: LocalPoint[] = [];
-  for (let first = 0; first < localLines.length; first += 1) {
-    for (let second = first + 1; second < localLines.length; second += 1) {
-      const intersection = lineIntersection(localLines[first], localLines[second]);
-      if (intersection) vertices.push(intersection);
-    }
-  }
-  const hull = convexHull(vertices);
-  return hull.length >= 3 ? hull.map((point) => toGeographic(point, origin)) : null;
-}
-
-function calculateUncertainty(
-  a: number, b: number, c: number, determinant: number,
-  residuals: number[], observationCount: number,
-) {
-  const degreesOfFreedom = observationCount - 2;
-  if (degreesOfFreedom <= 0) return null;
-  const residualStandardDeviation = Math.sqrt(
-    residuals.reduce((sum, value) => sum + value * value, 0) / degreesOfFreedom,
-  );
-  if (!Number.isFinite(residualStandardDeviation)) return null;
-  const variance = residualStandardDeviation * residualStandardDeviation;
-  const covXX = variance * c / determinant;
-  const covXY = -variance * b / determinant;
-  const covYY = variance * a / determinant;
-  const trace = covXX + covYY;
-  const discriminant = Math.sqrt(Math.max(0, (covXX - covYY) ** 2 + 4 * covXY * covXY));
-  const majorEigenvalue = Math.max(0, (trace + discriminant) / 2);
-  const minorEigenvalue = Math.max(0, (trace - discriminant) / 2);
-  const majorBearing = normalizeBearing(Math.atan2(
-    Math.abs(covXY) > 1e-14 ? majorEigenvalue - covYY : (covXX >= covYY ? 0 : 1),
-    Math.abs(covXY) > 1e-14 ? covXY : (covXX >= covYY ? 1 : 0),
-  ) * 180 / Math.PI);
-  return {
-    method: "residual-based-1sigma" as const,
-    degreesOfFreedom,
-    residualStandardDeviationNauticalMiles: residualStandardDeviation,
-    semiMajorAxisNauticalMiles: Math.sqrt(majorEigenvalue),
-    semiMinorAxisNauticalMiles: Math.sqrt(minorEigenvalue),
-    majorAxisBearingDegrees: majorBearing,
-  };
-}
-
 /**
  * Computes a least-squares intersection of two or more finite LOP segments.
  * The short sight area is projected into a WGS84-centred local tangent plane.
@@ -234,19 +141,6 @@ export function intersectLinesOfPosition(
 
   const residuals = normals.map((line) => Math.abs(line.x * east + line.y * north - line.offset));
   const rms = Math.sqrt(residuals.reduce((sum, value) => sum + value * value, 0) / residuals.length);
-  const eigenDiscriminant = Math.sqrt((a - c) ** 2 + 4 * b * b);
-  const largestEigenvalue = (a + c + eigenDiscriminant) / 2;
-  const smallestEigenvalue = (a + c - eigenDiscriminant) / 2;
-  const conditionNumber = smallestEigenvalue > 0 ? largestEigenvalue / smallestEigenvalue : Number.POSITIVE_INFINITY;
-  const crossingAnglesDegrees: number[] = [];
-  for (let first = 0; first < normals.length; first += 1) {
-    for (let second = first + 1; second < normals.length; second += 1) {
-      const dot = Math.min(1, Math.abs(normals[first].x * normals[second].x + normals[first].y * normals[second].y));
-      crossingAnglesDegrees.push(Math.acos(dot) * 180 / Math.PI);
-    }
-  }
-  const uncertainty = calculateUncertainty(a, b, c, determinant, residuals, lines.length);
-  const cockedHat = calculateCockedHat(localLines, origin);
   return {
     status: "solved",
     fix: {
@@ -255,11 +149,6 @@ export function intersectLinesOfPosition(
       rmsResidualNauticalMiles: rms,
       maxResidualNauticalMiles: Math.max(...residuals),
       residualsNauticalMiles: residuals,
-      crossingAnglesDegrees,
-      conditionNumber,
-      uncertainty,
-      cockedHat,
-      quality: conditionNumber > 100 || Math.min(...crossingAnglesDegrees) < 10 ? "weak" : "good",
     },
   };
 }

@@ -7,17 +7,6 @@ export const languageOptions: { value: Language; label: string }[] = [
 ];
 const translations: Record<Exclude<Language, "en">, Record<string, string>> = {
   "pt": {
-    "LOP CROSSING ANGLES": "ÂNGULOS DE CRUZAMENTO DAS LDP",
-    "GEOMETRY CONDITION": "CONDICIONAMENTO GEOMÉTRICO",
-    "WEAK GEOMETRY": "GEOMETRIA FRACA",
-    "GOOD GEOMETRY": "GEOMETRIA FAVORÁVEL",
-    "1σ UNCERTAINTY · MAJOR AXIS": "INCERTEZA 1σ · EIXO MAIOR",
-    "1σ UNCERTAINTY · MINOR AXIS": "INCERTEZA 1σ · EIXO MENOR",
-    "UNCERTAINTY AXIS BEARING": "AZIMUTE DO EIXO DE INCERTEZA",
-    "UNCERTAINTY": "INCERTEZA",
-    "Unavailable: two LOPs provide no residual degrees of freedom.": "Indisponível: duas LDP não permitem estimar os graus de liberdade residuais.",
-    "Weak LOP geometry: treat this position as indicative, not a reliable fix.": "Geometria fraca das LDP: considere esta posição indicativa, não uma posição fiável.",
-    "The uncertainty ellipse is a residual-based 1σ estimate, not a guaranteed confidence region.": "A elipse de incerteza é uma estimativa 1σ baseada nos resíduos, não uma região de confiança garantida.",
     "LOCAL WORKSPACE": "ESPAÇO LOCAL",
     "CELESTIAL NAVIGATION": "NAVEGAÇÃO ASTRONÓMICA",
     "SETTINGS": "DEFINIÇÕES",
@@ -142,17 +131,6 @@ const translations: Record<Exclude<Language, "en">, Record<string, string>> = {
     "BATHYMETRY REFERENCE · NOT FOR NAVIGATION": "BATIMETRIA DE REFERÊNCIA · NÃO UTILIZAR PARA NAVEGAÇÃO"
   },
   "es": {
-    "LOP CROSSING ANGLES": "ÁNGULOS DE CRUCE DE LAS LDP",
-    "GEOMETRY CONDITION": "CONDICIONAMIENTO GEOMÉTRICO",
-    "WEAK GEOMETRY": "GEOMETRÍA DÉBIL",
-    "GOOD GEOMETRY": "GEOMETRÍA FAVORABLE",
-    "1σ UNCERTAINTY · MAJOR AXIS": "INCERTIDUMBRE 1σ · EJE MAYOR",
-    "1σ UNCERTAINTY · MINOR AXIS": "INCERTIDUMBRE 1σ · EJE MENOR",
-    "UNCERTAINTY AXIS BEARING": "RUMBO DEL EJE DE INCERTIDUMBRE",
-    "UNCERTAINTY": "INCERTIDUMBRE",
-    "Unavailable: two LOPs provide no residual degrees of freedom.": "No disponible: dos LDP no permiten estimar los grados de libertad residuales.",
-    "Weak LOP geometry: treat this position as indicative, not a reliable fix.": "Geometría débil de las LDP: considere esta posición indicativa, no una posición fiable.",
-    "The uncertainty ellipse is a residual-based 1σ estimate, not a guaranteed confidence region.": "La elipse de incertidumbre es una estimación 1σ basada en residuos, no una región de confianza garantizada.",
     "LOCAL WORKSPACE": "ESPACIO LOCAL",
     "CELESTIAL NAVIGATION": "NAVEGACIÓN ASTRONÓMICA",
     "SETTINGS": "AJUSTES",
