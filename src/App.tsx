@@ -7,7 +7,9 @@ import type { SightReductionResult, SunLimb } from "./services/navigation/sight-
 import type { CelestialBodyKind } from "./services/astronomy/astronomical-data-provider";
 import { buildSightPlotGeometry } from "./services/navigation/geodesy";
 import type { SightPlotGeometry } from "./services/navigation/geodesy";
-import { advanceSightGeometry, intersectLinesOfPosition } from "./services/navigation/position-fix";
+import { intersectLinesOfPosition } from "./services/navigation/position-fix";
+import { DRTrackError, transferSightGeometry } from "./services/navigation/dr-track";
+import type { DRTrackLeg } from "./services/navigation/dr-track";
 import type { PositionFixResult } from "./services/navigation/position-fix";
 import { SightMap } from "./components/navigation/SightMap";
 import type { SightMapEntry } from "./components/navigation/SightMap";
@@ -22,6 +24,7 @@ interface SightDraft {
   date: string; timeUt1: string; latitude: string; longitude: string;
   sextantAltitude: string; indexCorrection: string; eyeHeight: string; limb: SunLimb; body: string;
 }
+interface DRLegDraft { start: string; end: string; heading: string; stw: string; currentSet: string; currentDrift: string; }
 interface StoredSight {
   id: string;
   observedAt: string;
@@ -64,8 +67,11 @@ export default function App() {
     try { return JSON.parse(localStorage.getItem("azimute-polaris:sights") ?? "[]") as StoredSight[]; }
     catch { return []; }
   });
-  const [courseOverGround, setCourseOverGround] = useState("");
-  const [speedOverGround, setSpeedOverGround] = useState("");
+  const [drLegs, setDrLegs] = useState<DRTrackLeg[]>(() => {
+    try { return JSON.parse(localStorage.getItem("azimute-polaris:dr-legs") ?? "[]") as DRTrackLeg[]; }
+    catch { return []; }
+  });
+  const [drLegDraft, setDrLegDraft] = useState<DRLegDraft>({ start: "", end: "", heading: "", stw: "", currentSet: "", currentDrift: "" });
   const [coordinateSettings, setCoordinateSettings] = useState<{ displayFormat: CoordinateFormat; copyFormat: CoordinateFormat }>(() => {
     try {
       const saved = JSON.parse(localStorage.getItem("azimute-polaris:coordinate-settings") ?? "null") as Partial<{ displayFormat: CoordinateFormat; copyFormat: CoordinateFormat }> | null;
@@ -81,6 +87,7 @@ export default function App() {
 
   useEffect(() => { localStorage.setItem("azimute-polaris:sight-draft", JSON.stringify(draft)); }, [draft]);
   useEffect(() => { localStorage.setItem("azimute-polaris:sights", JSON.stringify(sights)); }, [sights]);
+  useEffect(() => { localStorage.setItem("azimute-polaris:dr-legs", JSON.stringify(drLegs)); }, [drLegs]);
   useEffect(() => { localStorage.setItem("azimute-polaris:coordinate-settings", JSON.stringify(coordinateSettings)); }, [coordinateSettings]);
   useEffect(() => { writeLanguagePreference(language, localStorage); document.documentElement.lang = language === "pt" ? "pt-PT" : language; }, [language]);
 
@@ -147,47 +154,34 @@ export default function App() {
     const ordered = [...sights].sort((a, b) => a.timestamp - b.timestamp);
     const fixEpoch = ordered[ordered.length - 1].timestamp;
     const needsTransfer = ordered.some((sight) => sight.timestamp < fixEpoch);
-    let speed = 0;
-    let course = 0;
-    if (needsTransfer) {
-      if (speedOverGround.trim() === "") return {
-        entries: ordered,
-        fixResult: { status: "insufficient-lines", message: t("Enter SOG to transfer earlier LOPs to the latest observation time.", language) } as PositionFixResult,
-        timeTransferMessage: t("Observations have different times. Enter course and speed over ground to advance the earlier LOPs.", language),
+    try {
+      const transferred = ordered.map((sight) => ({
+        ...sight,
+        geometry: sight.timestamp < fixEpoch
+          ? transferSightGeometry(sight.geometry, drLegs, sight.timestamp, fixEpoch)
+          : sight.geometry,
+      }));
+      const origin = transferred[0].geometry.assumedPosition;
+      const fixResult = intersectLinesOfPosition(
+        transferred.map((sight) => sight.geometry.lineOfPosition),
+        origin,
+      );
+      return {
+        entries: transferred,
+        fixResult,
+        timeTransferMessage: needsTransfer
+          ? t("Earlier LOPs transferred using the entered heading, STW and optional current.", language)
+          : t("All observations share the same UT1 epoch; no time transfer was required.", language),
       };
-      speed = Number(speedOverGround);
-      course = courseOverGround.trim() === "" ? 0 : Number(courseOverGround);
-      if (!Number.isFinite(speed) || speed < 0 || !Number.isFinite(course) || course < 0 || course >= 360) return {
+    } catch (cause) {
+      const message = cause instanceof DRTrackError ? cause.message : "Unable to transfer the DR track.";
+      return {
         entries: ordered,
-        fixResult: { status: "insufficient-lines", message: t("Enter valid COG (0°–less than 360°) and non-negative SOG.", language) } as PositionFixResult,
-        timeTransferMessage: t("Check the course and speed over ground values.", language),
-      };
-      if (speed > 0 && courseOverGround.trim() === "") return {
-        entries: ordered,
-        fixResult: { status: "insufficient-lines", message: t("COG is required when SOG is greater than zero.", language) } as PositionFixResult,
-        timeTransferMessage: t("Enter course over ground as well as speed.", language),
+        fixResult: { status: "insufficient-lines", message: t(message, language) } as PositionFixResult,
+        timeTransferMessage: t(message, language),
       };
     }
-    const transferred = ordered.map((sight) => {
-      const elapsedHours = (fixEpoch - sight.timestamp) / 3_600_000;
-      const geometry = elapsedHours > 0 && speed > 0
-        ? advanceSightGeometry(sight.geometry, course, speed, elapsedHours)
-        : sight.geometry;
-      return { ...sight, geometry };
-    });
-    const origin = transferred[0].geometry.assumedPosition;
-    const fixResult = intersectLinesOfPosition(
-      transferred.map((sight) => sight.geometry.lineOfPosition),
-      origin,
-    );
-    return {
-      entries: transferred,
-      fixResult,
-      timeTransferMessage: needsTransfer
-        ? t("Earlier LOPs advanced to the latest sight time using the entered COG/SOG.", language)
-        : t("All observations share the same UT1 epoch; no time transfer was required.", language),
-    };
-  }, [sights, courseOverGround, speedOverGround, language]);
+  }, [sights, drLegs, language]);
 
   const mapSights = useMemo<SightMapEntry[]>(() => {
     if (plottedState.entries.length) return plottedState.entries.map((sight) => ({
@@ -217,6 +211,31 @@ export default function App() {
       interceptNauticalMiles: reduction.interceptNauticalMiles,
       direction: reduction.direction, body: currentBody.object, bodyKind: currentBody.kind, geometry: plotGeometry,
     }]);
+    setError(null);
+  }
+
+  function addDrLeg() {
+    const startTimestamp = Date.parse(drLegDraft.start + "Z");
+    const endTimestamp = Date.parse(drLegDraft.end + "Z");
+    const headingTrueDegrees = Number(drLegDraft.heading);
+    const speedThroughWaterKnots = Number(drLegDraft.stw);
+    const currentSetTrueDegrees = drLegDraft.currentSet.trim() === "" ? null : Number(drLegDraft.currentSet);
+    const currentDriftKnots = drLegDraft.currentDrift.trim() === "" ? null : Number(drLegDraft.currentDrift);
+    if (!drLegDraft.start || !drLegDraft.end || !Number.isFinite(startTimestamp) || !Number.isFinite(endTimestamp) ||
+        endTimestamp <= startTimestamp || drLegDraft.heading.trim() === "" || drLegDraft.stw.trim() === "" ||
+        !Number.isFinite(headingTrueDegrees) || headingTrueDegrees < 0 || headingTrueDegrees >= 360 ||
+        !Number.isFinite(speedThroughWaterKnots) || speedThroughWaterKnots < 0 ||
+        ((currentSetTrueDegrees === null) !== (currentDriftKnots === null)) ||
+        (currentSetTrueDegrees !== null && (!Number.isFinite(currentSetTrueDegrees) || currentSetTrueDegrees < 0 || currentSetTrueDegrees >= 360 ||
+          !Number.isFinite(currentDriftKnots) || currentDriftKnots! < 0))) {
+      setError("Enter a valid time interval, true heading and non-negative STW. Current set and drift must be entered together.");
+      return;
+    }
+    setDrLegs((current) => [...current, {
+      startTimestamp, endTimestamp, headingTrueDegrees, speedThroughWaterKnots,
+      currentSetTrueDegrees, currentDriftKnots,
+    }].sort((a, b) => a.startTimestamp - b.startTimestamp));
+    setDrLegDraft({ start: "", end: "", heading: "", stw: "", currentSet: "", currentDrift: "" });
     setError(null);
   }
 
@@ -302,17 +321,31 @@ export default function App() {
           <section className="panel plot-panel">
             <div className="panel-heading"><div><p className="eyebrow">{t("02 / PLOTTING BOARD", language)}</p><h2>{t("Azimuth &amp; LOP construction", language)}</h2></div><span className="plot-status">{fixPosition ? t("FIX CALCULATED", language) : sights.length + t(" SIGHTS · ", language) + (reduction ? t("READY TO ADD", language) : t("SESSION", language))}</span></div>
             <div className="plot-meta"><span>{t("ASSUMED POSITION", language)}</span><strong>{positionLabel}</strong><button type="button" className="coordinate-copy" onClick={() => void copyPosition(position, "assumed")} disabled={!parsedPosition || copyFeedback === "assumed"}>{copyFeedback === "assumed" ? t("COPIED", language) : t("COPY", language)}</button><span className="plot-meta-spacer" /><span>{t("BEARING REFERENCE", language)}</span><strong>{t("TRUE NORTH", language)}</strong></div>
-            <div className="fix-controls">
-              <div><label>{t("Course over ground", language)}<span className="field-unit">COG · °T</span><input type="number" min="0" max="359.9999" step="0.1" placeholder={t("Required for time transfer", language)} value={courseOverGround} onChange={(event) => setCourseOverGround(event.target.value)} /></label></div>
-              <div><label>{t("Speed over ground", language)}<span className="field-unit">SOG · knots</span><input type="number" min="0" step="0.1" placeholder={t("Required for time transfer", language)} value={speedOverGround} onChange={(event) => setSpeedOverGround(event.target.value)} /></label></div>
-            </div>
+            <section className="dr-track-panel">
+              <div className="session-sights-heading"><strong>{t("Dead-reckoning track", language)}</strong><span>{t("True heading + speed through water", language)}</span></div>
+              <p className="form-note">{t("Times are UT1. Each leg must cover the interval without gaps or overlaps. Current is optional; omitted current is treated as zero.", language)}</p>
+              <div className="dr-leg-form">
+                <label>{t("From (UT1)", language)}<input type="datetime-local" value={drLegDraft.start} onChange={(event) => setDrLegDraft((current) => ({ ...current, start: event.target.value }))} /></label>
+                <label>{t("To (UT1)", language)}<input type="datetime-local" value={drLegDraft.end} onChange={(event) => setDrLegDraft((current) => ({ ...current, end: event.target.value }))} /></label>
+                <label>{t("Heading", language)}<span className="field-unit">°T</span><input type="number" min="0" max="359.9999" step="0.1" value={drLegDraft.heading} onChange={(event) => setDrLegDraft((current) => ({ ...current, heading: event.target.value }))} /></label>
+                <label>{t("Speed through water", language)}<span className="field-unit">kn</span><input type="number" min="0" step="0.1" value={drLegDraft.stw} onChange={(event) => setDrLegDraft((current) => ({ ...current, stw: event.target.value }))} /></label>
+                <label>{t("Current set", language)}<span className="field-unit">°T</span><input type="number" min="0" max="359.9999" step="0.1" value={drLegDraft.currentSet} onChange={(event) => setDrLegDraft((current) => ({ ...current, currentSet: event.target.value }))} /><small>{t("Direction towards which the current flows.", language)}</small></label>
+                <label>{t("Current drift", language)}<span className="field-unit">kn</span><input type="number" min="0" step="0.1" value={drLegDraft.currentDrift} onChange={(event) => setDrLegDraft((current) => ({ ...current, currentDrift: event.target.value }))} /></label>
+              </div>
+              <button type="button" className="secondary-button" onClick={addDrLeg}>{t("Add DR leg", language)} <span aria-hidden="true">＋</span></button>
+              {drLegs.length > 0 && <div className="dr-leg-list">{drLegs.map((leg, index) => <div className="dr-leg-row" key={leg.startTimestamp + "-" + leg.endTimestamp}>
+                <span><strong>{t("Leg", language)} {index + 1}</strong><small>{new Date(leg.startTimestamp).toISOString().slice(0, 16).replace("T", " ")} – {new Date(leg.endTimestamp).toISOString().slice(0, 16).replace("T", " ")}</small></span>
+                <span><strong>{leg.headingTrueDegrees.toFixed(1)}°T · {leg.speedThroughWaterKnots.toFixed(1)} kn</strong><small>{leg.currentSetTrueDegrees === null ? t("Zero current assumed", language) : t("Current", language) + " " + leg.currentSetTrueDegrees.toFixed(1) + "°T · " + leg.currentDriftKnots!.toFixed(1) + " kn"}</small></span>
+                <button type="button" className="remove-sight" onClick={() => setDrLegs((current) => current.filter((item) => item !== leg))} aria-label={t("Remove DR leg", language)}>×</button>
+              </div>)}</div>}
+            </section>
             <SightMap language={language} assumedPosition={position} sights={mapSights} fixPosition={fixPosition} fixRegion={plottedState.fixResult.status === "solved" ? plottedState.fixResult.fix.cockedHat : null} />
             <div className="session-sights">
               <div className="session-sights-heading"><strong>{t("Plotting session", language)} · {sights.length} {t("sights", language)}</strong><span>{t("latest sight defines fix epoch", language)}</span></div>
               {sights.length === 0 && <p className="empty-state">{t("Reduce a sight and select “Add sight to fix” to build a multi-observation plot.", language)}</p>}
               {sights.map((sight, index) => <div className="session-sight" key={sight.id}>
                 <span className="session-sight-index"><input type="checkbox" checked={!hiddenLopIds.includes(sight.id)} onChange={(event) => setHiddenLopIds((current) => event.target.checked ? current.filter((id) => id !== sight.id) : [...current, sight.id])} aria-label={t("Show LOP on chart", language) + " " + (index + 1)} /> LOP {index + 1}</span>
-                <span className="session-sight-detail"><strong>{t(sight.body ?? "Sun", language)} · {sight.observedAt}</strong><small>Hs {sight.hs.toFixed(4)}° · Zn {sight.azimuth.toFixed(2)}° · {sight.interceptNauticalMiles.toFixed(2)} NM {sight.direction.toUpperCase()}</small></span>
+                <span className="session-sight-detail"><strong>{t(sight.body ?? "Sun", language)} · {sight.observedAt}</strong><small>Hs {sight.hs.toFixed(4)}° · Zn {sight.azimuth.toFixed(2)}° · {sight.interceptNauticalMiles.toFixed(2)} NM {sight.direction.toUpperCase()}</small><details className="original-sight"><summary>{t("Original observation geometry", language)}</summary><small>AP: {formatCoordinate(sight.geometry.assumedPosition.latitude, "latitude", coordinateSettings.displayFormat)} · {formatCoordinate(sight.geometry.assumedPosition.longitude, "longitude", coordinateSettings.displayFormat)}</small><small>DP: {formatCoordinate(sight.geometry.determinativePoint.latitude, "latitude", coordinateSettings.displayFormat)} · {formatCoordinate(sight.geometry.determinativePoint.longitude, "longitude", coordinateSettings.displayFormat)}</small><small>LOP: {formatCoordinate(sight.geometry.lineOfPosition.start.latitude, "latitude", coordinateSettings.displayFormat)} / {formatCoordinate(sight.geometry.lineOfPosition.start.longitude, "longitude", coordinateSettings.displayFormat)} → {formatCoordinate(sight.geometry.lineOfPosition.end.latitude, "latitude", coordinateSettings.displayFormat)} / {formatCoordinate(sight.geometry.lineOfPosition.end.longitude, "longitude", coordinateSettings.displayFormat)}</small></details></span>
                 <button type="button" className="remove-sight" onClick={() => removeSight(sight.id)} aria-label={t("Remove sight ", language) + (index + 1)}>×</button>
               </div>)}
             </div>
