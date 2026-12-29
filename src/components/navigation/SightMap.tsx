@@ -16,6 +16,8 @@ import {
   unwrapLongitudeNear,
 } from "../../services/navigation/geodesy";
 import type { GeographicPoint, SightPlotGeometry } from "../../services/navigation/geodesy";
+import { translate } from "../../services/i18n";
+import type { Language } from "../../services/i18n";
 
 setWorkerUrl(workerUrl);
 
@@ -25,6 +27,7 @@ export interface SightMapEntry {
   geometry: SightPlotGeometry;
 }
 interface SightMapProps {
+  language: Language;
   assumedPosition: GeographicPoint;
   sights: SightMapEntry[];
   fixPosition: GeographicPoint | null;
@@ -120,7 +123,7 @@ function fitSight(map: MapLibreMap, state: OverlayState) {
   ], { padding: 70, maxZoom: 10, duration: 500 });
 }
 
-export function SightMap({ assumedPosition, sights, fixPosition }: SightMapProps) {
+export function SightMap({ language, assumedPosition, sights, fixPosition }: SightMapProps) {
   const containerRef = useRef<HTMLDivElement | null>(null);
   const mapRef = useRef<MapLibreMap | null>(null);
   const latestStateRef = useRef<OverlayState>({ assumedPosition, sights, fixPosition });
@@ -207,10 +210,10 @@ export function SightMap({ assumedPosition, sights, fixPosition }: SightMapProps
 
   return (
     <div className="map-frame">
-      <div ref={containerRef} className="sight-map" aria-label="Interactive map showing multiple celestial lines of position and the estimated fix" />
-      {mapStatus === "loading" && <div className="map-overlay-state">Loading map tiles…</div>}
-      {mapStatus === "error" && <div className="map-overlay-state map-error">Some map resources could not be loaded. Check the network connection.</div>}
-      <div className="map-disclaimer">REFERENCE BASEMAP · NOT A NAUTICAL CHART</div>
+      <div ref={containerRef} className="sight-map" aria-label={translate("Interactive map showing multiple celestial lines of position and the estimated fix", language)} />
+      {mapStatus === "loading" && <div className="map-overlay-state">{translate("Loading map tiles…", language)}</div>}
+      {mapStatus === "error" && <div className="map-overlay-state map-error">{translate("Some map resources could not be loaded. Check the network connection.", language)}</div>}
+      <div className="map-disclaimer">{translate("REFERENCE BASEMAP · NOT A NAUTICAL CHART", language)}</div>
     </div>
   );
 }
