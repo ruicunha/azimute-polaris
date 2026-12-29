@@ -70,4 +70,19 @@ describe("USNO celestial-navigation response normalization", () => {
   it("rejects USNO calculation errors", () => {
     expect(() => normalizeUsnoCelestialData({ error: "Invalid date" })).toThrow("USNO calculation error: Invalid date");
   });
+  it("recognizes all five navigational planets when returned by USNO", () => {
+    const names = ["Mercury", "Venus", "Mars", "Jupiter", "Saturn"];
+    const bodies = normalizeUsnoCelestialData({
+      properties: {
+        data: names.map((object) => ({
+          object,
+          almanac_data: { dec: 1, gha: 2, hc: 3, zn: 4 },
+          altitude_corrections: { isCorrected: true, pa: 0, refr: -0.01, sd: 0, sum: -0.01 },
+        })),
+      },
+    });
+    expect(bodies.map((body) => body.kind)).toEqual(names.map(() => "planet"));
+    expect(bodies.map((body) => body.object)).toEqual(names);
+  });
+
 });
