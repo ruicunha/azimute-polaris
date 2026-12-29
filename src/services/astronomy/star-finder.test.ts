@@ -1,5 +1,4 @@
 import { describe, expect, it } from "vitest";
-import type { AlmanacBodyData } from "./nautical-almanac";
 import { filterStarFinderCandidates, lopCrossingAngle, rankCandidateGroups } from "./star-finder";
 import type { StarFinderCandidate } from "./star-finder";
 
