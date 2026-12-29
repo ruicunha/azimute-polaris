@@ -103,7 +103,7 @@ function lineIntersection(first: LocalLine, second: LocalLine): LocalPoint | nul
   const dx = second.start.east - first.start.east;
   const dy = second.start.north - first.start.north;
   const firstFraction = (dx * dy2 - dy * dx2) / denominator;
-  const secondFraction = (dx * dy1 - dy * dx2) / denominator;
+  const secondFraction = (dx * dy1 - dy * dx1) / denominator;
   if (firstFraction < -0.02 || firstFraction > 1.02 || secondFraction < -0.02 || secondFraction > 1.02) return null;
   return { east: first.start.east + firstFraction * dx1, north: first.start.north + firstFraction * dy1 };
 }

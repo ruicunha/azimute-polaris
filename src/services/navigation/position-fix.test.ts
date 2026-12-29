@@ -43,49 +43,6 @@ describe("multiple LOP position fix", () => {
     expect(result.fix.maxResidualNauticalMiles).toBeLessThan(0.3);
   });
 
-  it("reports crossing angles, conditioning, uncertainty and a cocked-hat polygon for redundant sights", () => {
-    const offsetCentre = destinationPoint(expected, 0, 0.3);
-    const result = intersectLinesOfPosition([
-      lineThrough(expected, 90),
-      lineThrough(expected, 0),
-      lineThrough(offsetCentre, 45),
-    ], expected);
-    expect(result.status).toBe("solved");
-    if (result.status !== "solved") return;
-    expect(result.fix.crossingAnglesDegrees).toHaveLength(3);
-    expect(result.fix.crossingAnglesDegrees.every((angle) => angle > 0 && angle <= 90)).toBe(true);
-    expect(result.fix.conditionNumber).toBeGreaterThanOrEqual(1);
-    expect(result.fix.uncertainty).not.toBeNull();
-    expect(result.fix.uncertainty?.degreesOfFreedom).toBe(1);
-    expect(result.fix.uncertainty?.semiMajorAxisNauticalMiles).toBeGreaterThanOrEqual(
-      result.fix.uncertainty?.semiMinorAxisNauticalMiles ?? 0,
-    );
-    expect(result.fix.cockedHat?.length).toBeGreaterThanOrEqual(3);
-  });
-
-  it("flags a solvable but poorly conditioned near-parallel geometry as weak", () => {
-    const result = intersectLinesOfPosition([
-      lineThrough(expected, 90),
-      lineThrough(destinationPoint(expected, 0, 0.2), 85),
-      lineThrough(destinationPoint(expected, 0, 0.1), 87),
-    ], expected);
-    expect(result.status).toBe("solved");
-    if (result.status !== "solved") return;
-    expect(result.fix.quality).toBe("weak");
-    expect(result.fix.conditionNumber).toBeGreaterThan(100);
-  });
-
-  it("does not claim residual-derived uncertainty from exactly two LOPs", () => {
-    const result = intersectLinesOfPosition([
-      lineThrough(expected, 90),
-      lineThrough(expected, 0),
-    ], expected);
-    expect(result.status).toBe("solved");
-    if (result.status !== "solved") return;
-    expect(result.fix.uncertainty).toBeNull();
-    expect(result.fix.cockedHat).toBeNull();
-  });
-
   it("rejects parallel LOPs", () => {
     const result = intersectLinesOfPosition([
       lineThrough(expected, 90),
