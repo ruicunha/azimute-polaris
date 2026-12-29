@@ -397,6 +397,9 @@ const additionalTranslations: Record<Exclude<Language, "en">, Record<string, str
     "Height of eye cannot be negative.": "A altura do olho não pode ser negativa.",
     "Computed altitude must be between −90° and 90°.": "A altura calculada tem de estar entre −90° e 90°.",
     "Reduced observed altitude is outside the valid range.": "A altura observada reduzida está fora do intervalo válido."
+    "SIGHTS": "OBSERVAÇÕES",
+    "ALMANAC": "ALMANAQUE",
+    "Workspace": "Área de trabalho",
     "CELESTIAL NAVIGATION · REFERENCE": "NAVEGAÇÃO ASTRONÓMICA · CONSULTA",
     "Nautical almanac.": "Almanaque náutico.",
     "Inspect the available celestial ephemerides for a selected UT1 date and time.": "Consulte as efemérides celestes disponíveis para uma data e hora UT1.",
@@ -492,6 +495,9 @@ const additionalTranslations: Record<Exclude<Language, "en">, Record<string, str
     "Height of eye cannot be negative.": "La altura del ojo no puede ser negativa.",
     "Computed altitude must be between −90° and 90°.": "La altura calculada debe estar entre −90° y 90°.",
     "Reduced observed altitude is outside the valid range.": "La altura observada reducida está fuera del intervalo válido."
+    "SIGHTS": "OBSERVACIONES",
+    "ALMANAC": "ALMANAQUE",
+    "Workspace": "Espacio de trabajo",
     "CELESTIAL NAVIGATION · REFERENCE": "NAVEGACIÓN CELESTE · CONSULTA",
     "Nautical almanac.": "Almanaque náutico.",
     "Inspect the available celestial ephemerides for a selected UT1 date and time.": "Consulta las efemérides celestes disponibles para una fecha y hora UT1.",
