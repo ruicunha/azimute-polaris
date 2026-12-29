@@ -33,14 +33,16 @@ jobs:
             --days 1 \
             --step-minutes 60 \
             --output /tmp/ephemeris-sample.json
-      - name: Validate sample structure and coverage
+      - name: Validate sample structure and estimate compressed size
         run: |
           python - <<'PY'
+          import gzip
           import json
           from collections import defaultdict
           from pathlib import Path
 
-          payload = json.loads(Path("/tmp/ephemeris-sample.json").read_text())
+          path = Path("/tmp/ephemeris-sample.json")
+          payload = json.loads(path.read_text())
           assert payload["schemaVersion"] == 1
           assert payload["manifest"]["timeScaleInput"] == "UT1"
           assert payload["manifest"]["ephemerisFile"] == "de440s.bsp"
@@ -62,5 +64,18 @@ jobs:
           assert all(len(set(times)) == len(times) for times in by_body.values())
           assert all(times[0] == "2026-01-01T00:00:00 UT1" for times in by_body.values())
           assert all(times[-1] == "2026-01-02T00:00:00 UT1" for times in by_body.values())
-          print(f"Validated {len(payload['records'])} ephemeris records.")
+
+          raw = path.read_bytes()
+          compressed = gzip.compress(raw, compresslevel=9)
+          projected_records = 219146 * len(expected)  # 25-year hourly grid, inclusive endpoint
+          projected_gzip_mb = len(compressed) * projected_records / len(payload["records"]) / 1_000_000
+          print("Validated {} ephemeris records.".format(len(payload["records"])))
+          print("Sample JSON: {:,} bytes; gzip: {:,} bytes.".format(len(raw), len(compressed)))
+          print("Rough 25-year hourly gzip projection: {:.1f} MB (sample-based estimate only).".format(projected_gzip_mb))
           PY
+      - name: Upload generated sample
+        uses: actions/upload-artifact@v4
+        with:
+          name: offline-ephemeris-sample
+          path: /tmp/ephemeris-sample.json
+          retention-days: 3
