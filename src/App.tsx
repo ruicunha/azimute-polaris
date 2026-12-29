@@ -218,7 +218,9 @@ export default function App() {
     let latitude: number, longitude: number;
     try { latitude = parseCoordinate(draft.latitude, "latitude"); longitude = parseCoordinate(draft.longitude, "longitude"); }
     catch (cause) { setError(cause instanceof Error ? cause.message : "Enter valid latitude and longitude coordinates."); return; }
-    let hs: number;\n    try { hs = parseAngle(draft.sextantAltitude); } catch (cause) { setError(cause instanceof Error ? cause.message : "Enter a valid sextant altitude."); return; }\n    const ic = Number(draft.indexCorrection), eye = Number(draft.eyeHeight);
+    let hs: number;
+    try { hs = parseAngle(draft.sextantAltitude); } catch (cause) { setError(cause instanceof Error ? cause.message : "Enter a valid sextant altitude."); return; }
+    const ic = Number(draft.indexCorrection), eye = Number(draft.eyeHeight);
     if (draft.sextantAltitude.trim() === "" || !Number.isFinite(hs) || hs < 0 || hs > 90 ||
         !Number.isFinite(ic) || !Number.isFinite(eye) || eye < 0) {
       setError("Enter a valid Hs (0°–90°), signed index correction and non-negative height of eye."); return;
