@@ -26,14 +26,14 @@ jobs:
           cache-dependency-path: tools/ephemeris-spike/requirements.txt
       - name: Install pinned generator dependency
         run: python -m pip install -r tools/ephemeris-spike/requirements.txt
-      - name: Generate one-day UT1 sample
+      - name: Generate 31-day UT1 sample
         run: |
           python tools/ephemeris-spike/generate_sample.py \
             --start 2026-01-01 \
-            --days 1 \
+            --days 31 \
             --step-minutes 60 \
             --output /tmp/ephemeris-sample.json
-      - name: Validate sample structure and estimate compressed size
+      - name: Validate 31-day sample and estimate compressed size
         run: |
           python - <<'PY'
           import gzip
@@ -60,10 +60,10 @@ jobs:
               by_body[row["body"]].append(row["timeUt1"])
 
           assert set(by_body) == expected
-          assert all(len(times) == 25 for times in by_body.values())
+          assert all(len(times) == 745 for times in by_body.values())
           assert all(len(set(times)) == len(times) for times in by_body.values())
           assert all(times[0] == "2026-01-01T00:00:00 UT1" for times in by_body.values())
-          assert all(times[-1] == "2026-01-02T00:00:00 UT1" for times in by_body.values())
+          assert all(times[-1] == "2026-02-01T00:00:00 UT1" for times in by_body.values())
 
           raw = path.read_bytes()
           compressed = gzip.compress(raw, compresslevel=9)
