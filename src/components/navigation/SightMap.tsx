@@ -41,8 +41,8 @@ type OverlayProperties = { kind: "assumed-position" | "azimuth" | "determinative
 type OverlayState = { assumedPosition: GeographicPoint; sights: SightMapEntry[]; fixPosition: GeographicPoint | null };
 
 // Open Waters Seascape provides a complete MapLibre style with bathymetry,
- // depth contours, soundings and drying areas. Its style also includes the
- // underlying land/base map; we no longer use OSM's public raster tile server.
+// depth contours, soundings and drying areas. Its style also includes the
+// underlying land/base map; we no longer use OSM's public raster tile server.
 const mapStyle = "https://tiles.openwaters.io/seascape/style.json?unit=m";
 const openStreetMapAttribution = '<a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer">© OpenStreetMap contributors</a>';
 
