@@ -3,7 +3,7 @@ import { join } from "node:path";
 
 const assetsDirectory = "dist/assets";
 const files = await readdir(assetsDirectory);
-const workerFile = files.find((file) => /^maplibre-gl-worker-.*\\.js$/.test(file));
+const workerFile = files.find((file) => /^maplibre-gl-worker-.*\.js$/.test(file));
 
 if (!workerFile) {
   throw new Error("MapLibre worker bundle was not emitted to dist/assets.");
