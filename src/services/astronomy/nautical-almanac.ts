@@ -30,8 +30,8 @@ const STEP_MILLISECONDS: Record<AlmanacTimeStep, number> = {
 
 /** Advances a UT1 wall-clock value without interpreting it as the browser's local timezone. */
 export function shiftUt1(date: string, timeUt1: string, step: AlmanacTimeStep, direction: -1 | 1): { date: string; timeUt1: string } {
-  const dateParts = /^(\\d{4})-(\\d{2})-(\\d{2})$/.exec(date);
-  const validTime = /^(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d$/.test(timeUt1);
+  const dateParts = /^(\d{4})-(\d{2})-(\d{2})$/.exec(date);
+  const validTime = /^(?:[01]\d|2[0-3]):[0-5]\d:[0-5]\d$/.test(timeUt1);
   if (!dateParts || !validTime) throw new Error("Enter a valid UT1 date and time.");
   const timestamp = Date.parse(date + "T" + timeUt1 + "Z");
   if (!Number.isFinite(timestamp) || new Date(timestamp).toISOString().slice(0, 10) !== date) {
