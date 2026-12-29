@@ -8,15 +8,22 @@ export interface CelestialNavigationRequest {
   longitude: number;
 }
 
+export type CelestialBodyKind = "sun" | "moon" | "planet" | "star";
+
 export interface AltitudeCorrections {
   refraction: number;
   semidiameter: number;
   parallax: number;
+  /** USNO correction sum, calculated for the lower limb of the Sun/Moon. */
   sum: number;
 }
 
 export interface CelestialBodyData {
+  /** Stable provider-independent identifier, e.g. "star:polaris". */
+  id: string;
   object: string;
+  kind: CelestialBodyKind;
+  navigationStarNumber?: number;
   gha: number;
   declination: number;
   computedAltitude: number;
@@ -25,5 +32,5 @@ export interface CelestialBodyData {
 }
 
 export interface AstronomicalDataProvider {
-  getSunData(request: CelestialNavigationRequest): Promise<CelestialBodyData>;
+  getCelestialBodies(request: CelestialNavigationRequest): Promise<CelestialBodyData[]>;
 }
