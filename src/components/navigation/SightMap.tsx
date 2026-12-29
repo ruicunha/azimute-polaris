@@ -24,6 +24,7 @@ setWorkerUrl(workerUrl);
 export interface SightMapEntry {
   id: string;
   azimuth: number;
+  celestialBody?: string;
   geometry: SightPlotGeometry;
 }
 interface SightMapProps {
@@ -76,7 +77,7 @@ function buildOverlay(state: OverlayState): FeatureCollection<Geometry, OverlayP
     const azimuthPoints = sampleGeodesicLine(geometry.assumedPosition, azimuth, 0, 30);
     features.push({
       type: "Feature",
-      properties: { kind: "azimuth", label: "Zn" + (index + 1) },
+      properties: { kind: "azimuth", label: "Zn" + (index + 1) + " · " + (sight.celestialBody ?? "Sun") },
       geometry: lineGeometry(azimuthPoints),
     });
     features.push(point(
@@ -93,7 +94,7 @@ function buildOverlay(state: OverlayState): FeatureCollection<Geometry, OverlayP
     );
     features.push({
       type: "Feature",
-      properties: { kind: "line-of-position", label: "LOP" + (index + 1) },
+      properties: { kind: "line-of-position", label: "LOP" + (index + 1) + " · " + (sight.celestialBody ?? "Sun") },
       geometry: lineGeometry(lopPoints),
     });
   });
