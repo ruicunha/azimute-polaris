@@ -27,6 +27,7 @@ export interface SightMapEntry {
   azimuth: number;
   bodyName?: string;
   bodyKind?: CelestialBodyKind;
+  showLop?: boolean;
   geometry: SightPlotGeometry;
 }
 interface SightMapProps {
@@ -36,7 +37,7 @@ interface SightMapProps {
   fixPosition: GeographicPoint | null;
 }
 
-type OverlayProperties = { kind: "assumed-position" | "azimuth" | "determinative-point" | "line-of-position" | "fix"; label: string; color?: string };
+type OverlayProperties = { kind: "assumed-position" | "azimuth" | "determinative-point" | "line-of-position" | "fix"; label: string; color?: string; visible?: boolean };
 type OverlayState = { assumedPosition: GeographicPoint; sights: SightMapEntry[]; fixPosition: GeographicPoint | null };
 
 const tileTemplate = import.meta.env.VITE_MAP_TILE_URL || "https://tile.openstreetmap.org/{z}/{x}/{y}.png";
@@ -99,7 +100,7 @@ function buildOverlay(state: OverlayState): FeatureCollection<Geometry, OverlayP
     );
     features.push({
       type: "Feature",
-      properties: { kind: "line-of-position", label: "LOP" + (index + 1) + " · " + bodyName, color },
+      properties: { kind: "line-of-position", label: "LOP" + (index + 1) + " · " + bodyName, color, visible: sight.showLop !== false },
       geometry: lineGeometry(lopPoints),
     });
   });
@@ -164,7 +165,7 @@ export function SightMap({ language, assumedPosition, sights, fixPosition }: Sig
         id: "sight-lop",
         type: "line",
         source: "celestial-sights",
-        filter: ["==", ["get", "kind"], "line-of-position"],
+        filter: ["all", ["==", ["get", "kind"], "line-of-position"], ["==", ["get", "visible"], true]],
         paint: { "line-color": ["coalesce", ["get", "color"], "#76b7d0"], "line-width": 3 },
       });
       map.addLayer({
