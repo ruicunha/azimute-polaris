@@ -1,4 +1,4 @@
-import type { AltitudeCorrections } from "../astronomy/astronomical-data-provider";
+import type { AltitudeCorrections, CelestialBodyKind } from "../astronomy/astronomical-data-provider";
 
 export type SunLimb = "lower" | "upper" | "centre";
 export type InterceptDirection = "toward" | "away" | "zero";
@@ -11,6 +11,10 @@ export interface SightReductionInput {
   computedAltitude: number;
   azimuth: number;
   altitudeCorrections: AltitudeCorrections;
+}
+
+export interface CelestialSightReductionInput extends SightReductionInput {
+  celestialBodyKind: CelestialBodyKind;
 }
 
 export interface SightReductionResult {
@@ -46,18 +50,11 @@ export function calculateIntercept(observedAltitude: number, computedAltitude: n
 }
 
 /**
- * Reduces a Sun sextant altitude using USNO correction components.
- *
- * Sign convention:
- * - indexCorrection is an algebraic correction: positive values are added to Hs.
- * - dip is always negative.
- * - USNO refraction and parallax are used as returned.
- * - USNO semidiameter is used positive for lower limb, negative for upper limb,
- *   and zero for centre.
- * USNO's published Sun corrections assume lower-limb observations; upper/centre
- * limb adaptation changes only the semidiameter sign/contribution.
+ * Reduces a celestial sight using the corrections returned by USNO.
+ * The USNO correction sum is based on the lower limb for Sun/Moon. For
+ * planets/stars the center of light is observed and the provider's sum is used.
  */
-export function reduceSunSight(input: SightReductionInput): SightReductionResult {
+export function reduceCelestialSight(input: CelestialSightReductionInput): SightReductionResult {
   finite(input.sextantAltitude, "Sextant altitude");
   finite(input.indexCorrection, "Index correction");
   finite(input.heightOfEyeMetres, "Height of eye");
@@ -72,17 +69,19 @@ export function reduceSunSight(input: SightReductionInput): SightReductionResult
   const dipCorrection = -(1.76 * Math.sqrt(input.heightOfEyeMetres)) / 60;
   const apparentAltitude = input.sextantAltitude + input.indexCorrection + dipCorrection;
   const refractionCorrection = input.altitudeCorrections.refraction;
-  const semidiameterCorrection =
+  const isExtendedBody = input.celestialBodyKind === "sun" || input.celestialBodyKind === "moon";
+  const semidiameterCorrection = !isExtendedBody ? 0 :
     input.limb === "lower" ? input.altitudeCorrections.semidiameter :
     input.limb === "upper" ? -input.altitudeCorrections.semidiameter : 0;
   const parallaxCorrection = input.altitudeCorrections.parallax;
-  const totalAltitudeCorrection = refractionCorrection + semidiameterCorrection + parallaxCorrection;
+  const totalAltitudeCorrection = isExtendedBody
+    ? refractionCorrection + semidiameterCorrection + parallaxCorrection
+    : input.altitudeCorrections.sum;
   const observedAltitude = apparentAltitude + totalAltitudeCorrection;
 
   if (observedAltitude < -90 || observedAltitude > 90) throw new Error("Reduced observed altitude is outside the valid range.");
 
   const intercept = calculateIntercept(observedAltitude, input.computedAltitude);
-
   return {
     apparentAltitude,
     dipCorrection,
@@ -94,4 +93,9 @@ export function reduceSunSight(input: SightReductionInput): SightReductionResult
     ...intercept,
     azimuth: ((input.azimuth % 360) + 360) % 360,
   };
+}
+
+/** Backwards-compatible Sun entry point retained for existing callers/tests. */
+export function reduceSunSight(input: SightReductionInput): SightReductionResult {
+  return reduceCelestialSight({ ...input, celestialBodyKind: "sun" });
 }

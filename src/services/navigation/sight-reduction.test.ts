@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { calculateIntercept, reduceSunSight } from "./sight-reduction";
+import { calculateIntercept, reduceCelestialSight, reduceSunSight } from "./sight-reduction";
 import {
   buildSightPlotGeometry,
   destinationPoint,
@@ -127,5 +127,55 @@ describe("WGS84 geodesy", () => {
   it("unwraps longitudes near the assumed position for map framing", () => {
     expect(unwrapLongitudeNear(-179.5, 179.5)).toBe(180.5);
     expect(unwrapLongitudeNear(179.5, -179.5)).toBe(-180.5);
+  });
+});
+
+
+describe("celestial sight reduction", () => {
+  it("preserves the existing Sun lower-limb result", () => {
+    const result = reduceSunSight({
+      sextantAltitude: 40, indexCorrection: 0.02, heightOfEyeMetres: 0, limb: "lower",
+      computedAltitude: 40.2, azimuth: 123.4, altitudeCorrections: corrections,
+    });
+    expect(result.apparentAltitude).toBeCloseTo(40.02, 8);
+    expect(result.observedAltitude).toBeCloseTo(40.277, 8);
+    expect(result.interceptMinutes).toBeCloseTo(4.62, 8);
+    expect(result.direction).toBe("toward");
+  });
+
+  it("applies the selected limb to Sun and Moon", () => {
+    for (const celestialBodyKind of ["sun", "moon"] as const) {
+      const base = { sextantAltitude: 40, indexCorrection: 0, heightOfEyeMetres: 0,
+        computedAltitude: 40, azimuth: 0, altitudeCorrections: corrections };
+      const lower = reduceCelestialSight({ ...base, celestialBodyKind, limb: "lower" });
+      const upper = reduceCelestialSight({ ...base, celestialBodyKind, limb: "upper" });
+      const centre = reduceCelestialSight({ ...base, celestialBodyKind, limb: "centre" });
+      expect(lower.semidiameterCorrection).toBeCloseTo(0.266, 8);
+      expect(upper.semidiameterCorrection).toBeCloseTo(-0.266, 8);
+      expect(centre.semidiameterCorrection).toBe(0);
+    }
+  });
+
+  it("uses the provider sum for planets and stars and ignores limb input", () => {
+    for (const celestialBodyKind of ["planet", "star"] as const) {
+      const result = reduceCelestialSight({
+        sextantAltitude: 40, indexCorrection: 0.02, heightOfEyeMetres: 0, limb: "lower",
+        computedAltitude: 40.2, azimuth: 123.4, altitudeCorrections: corrections, celestialBodyKind,
+      });
+      expect(result.semidiameterCorrection).toBe(0);
+      expect(result.totalAltitudeCorrection).toBeCloseTo(corrections.sum, 8);
+      expect(result.observedAltitude).toBeCloseTo(40.02 + corrections.sum, 8);
+    }
+  });
+
+  it("retains the dip, intercept and azimuth conventions for a star sight", () => {
+    const result = reduceCelestialSight({
+      sextantAltitude: 39, indexCorrection: 0, heightOfEyeMetres: 2, limb: "centre",
+      computedAltitude: 40, azimuth: 359, celestialBodyKind: "star",
+      altitudeCorrections: { refraction: 0, semidiameter: 0, parallax: 0, sum: 0 },
+    });
+    expect(result.dipCorrection).toBeCloseTo(-0.04149, 4);
+    expect(result.direction).toBe("away");
+    expect(result.azimuth).toBe(359);
   });
 });
