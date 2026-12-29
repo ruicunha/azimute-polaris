@@ -196,7 +196,7 @@ export default function App() {
       id: "preview", azimuth: reduction.azimuth, bodyName: currentBody ? (currentBody.kind === "star" ? currentBody.object : t(currentBody.object, language)) : t("Sun", language), bodyKind: currentBody?.kind ?? "sun", geometry: plotGeometry,
     }];
     return [];
-  }, [plottedState.entries, plotGeometry, reduction, currentBody]);
+  }, [plottedState.entries, plotGeometry, reduction, currentBody, language]);
 
   const fixPosition = plottedState.fixResult.status === "solved"
     ? plottedState.fixResult.fix.position : null;
