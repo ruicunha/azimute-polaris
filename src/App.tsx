@@ -115,7 +115,7 @@ export default function App() {
         altitudeCorrections: currentSun.altitudeCorrections,
       }), error: null };
     } catch (cause) {
-      return { result: null, error: cause instanceof Error ? cause.message : t("Unable to reduce this sight.", language) };
+      return { result: null, error: cause instanceof Error ? t(cause.message, language) : t("Unable to reduce this sight.", language) };
     }
   }, [currentSun, draft.sextantAltitude, draft.indexCorrection, draft.eyeHeight, draft.limb]);
 
@@ -223,9 +223,9 @@ export default function App() {
     event.preventDefault(); setError(null);
     let latitude: number, longitude: number;
     try { latitude = parseCoordinate(draft.latitude, "latitude"); longitude = parseCoordinate(draft.longitude, "longitude"); }
-    catch (cause) { setError(cause instanceof Error ? cause.message : t("Enter valid latitude and longitude coordinates.", language)); return; }
+    catch (cause) { setError(cause instanceof Error ? t(cause.message, language) : t("Enter valid latitude and longitude coordinates.", language)); return; }
     let hs: number;
-    try { hs = parseAngle(draft.sextantAltitude); } catch (cause) { setError(cause instanceof Error ? cause.message : t("Enter a valid sextant altitude.", language)); return; }
+    try { hs = parseAngle(draft.sextantAltitude); } catch (cause) { setError(cause instanceof Error ? t(cause.message, language) : t("Enter a valid sextant altitude.", language)); return; }
     const ic = Number(draft.indexCorrection), eye = Number(draft.eyeHeight);
     if (draft.sextantAltitude.trim() === "" || !Number.isFinite(hs) || hs < 0 || hs > 90 ||
         !Number.isFinite(ic) || !Number.isFinite(eye) || eye < 0) {
@@ -238,7 +238,7 @@ export default function App() {
       setSun(result); setSunContextKey(key);
     } catch (cause) {
       setSun(null); setSunContextKey(null);
-      setError(cause instanceof Error ? cause.message : t("Unable to retrieve astronomical data.", language));
+      setError(cause instanceof Error ? t(cause.message, language) : t("Unable to retrieve astronomical data.", language));
     } finally { setLoading(false); }
   }
 
@@ -293,12 +293,12 @@ export default function App() {
             <div className="panel-heading"><div><p className="eyebrow">{t("02 / PLOTTING BOARD", language)}</p><h2>{t("Azimuth &amp; LOP construction", language)}</h2></div><span className="plot-status">{fixPosition ? t("FIX CALCULATED", language) : sights.length + t(" SIGHTS · ", language) + (reduction ? t("READY TO ADD", language) : t("SESSION", language))}</span></div>
             <div className="plot-meta"><span>{t("ASSUMED POSITION", language)}</span><strong>{positionLabel}</strong><button type="button" className="coordinate-copy" onClick={() => void copyPosition(position, "assumed")} disabled={!parsedPosition || copyFeedback === "assumed"}>{copyFeedback === "assumed" ? t("COPIED", language) : t("COPY", language)}</button><span className="plot-meta-spacer" /><span>{t("BEARING REFERENCE", language)}</span><strong>{t("TRUE NORTH", language)}</strong></div>
             <div className="fix-controls">
-              <div><label>{t("Course over ground", language)}<span className="field-unit">COG · °T</span><input type="number" min="0" max="359.9999" step="0.1" placeholder={t(t("Required for time transfer", language), language)} value={courseOverGround} onChange={(event) => setCourseOverGround(event.target.value)} /></label></div>
-              <div><label>{t("Speed over ground", language)}<span className="field-unit">SOG · knots</span><input type="number" min="0" step="0.1" placeholder={t(t("Required for time transfer", language), language)} value={speedOverGround} onChange={(event) => setSpeedOverGround(event.target.value)} /></label></div>
+              <div><label>{t("Course over ground", language)}<span className="field-unit">COG · °T</span><input type="number" min="0" max="359.9999" step="0.1" placeholder={t("Required for time transfer", language)} value={courseOverGround} onChange={(event) => setCourseOverGround(event.target.value)} /></label></div>
+              <div><label>{t("Speed over ground", language)}<span className="field-unit">SOG · knots</span><input type="number" min="0" step="0.1" placeholder={t("Required for time transfer", language)} value={speedOverGround} onChange={(event) => setSpeedOverGround(event.target.value)} /></label></div>
             </div>
             <SightMap language={language} assumedPosition={position} sights={mapSights} fixPosition={fixPosition} />
             <div className="session-sights">
-              <div className="session-sights-heading"><strong>Plotting session · {sights.length} sights</strong><span>{t("latest sight defines fix epoch", language)}</span></div>
+              <div className="session-sights-heading"><strong>{t("Plotting session", language)} · {sights.length} {t("sights", language)}</strong><span>{t("latest sight defines fix epoch", language)}</span></div>
               {sights.length === 0 && <p className="empty-state">{t("Reduce a sight and select “Add sight to fix” to build a multi-observation plot.", language)}</p>}
               {sights.map((sight, index) => <div className="session-sight" key={sight.id}>
                 <span className="session-sight-index">LOP {index + 1}</span>
@@ -313,7 +313,7 @@ export default function App() {
               <div><span>{t("RMS RESIDUAL", language)}</span><strong>{plottedState.fixResult.fix.rmsResidualNauticalMiles.toFixed(3)} NM</strong></div>
               <div><span>{t("MAX RESIDUAL", language)}</span><strong>{plottedState.fixResult.fix.maxResidualNauticalMiles.toFixed(3)} NM</strong></div>
             </div>}
-            {sights.length >= 2 && plottedState.fixResult.status !== "solved" && <div className="fix-warning" role="status">{plottedState.fixResult.message}</div>}
+            {sights.length >= 2 && plottedState.fixResult.status !== "solved" && <div className="fix-warning" role="status">{t(plottedState.fixResult.message, language)}</div>}
           </section>
 
           <section className="panel data-panel" aria-live="polite">
@@ -340,7 +340,7 @@ export default function App() {
           <section className="panel reduction-panel">
             <div className="panel-heading"><div><p className="eyebrow">{t("04 / SIGHT REDUCTION", language)}</p><h2>{t("Observed altitude &amp; intercept", language)}</h2></div><span className="step-number">Ho</span></div>
             {!currentSun && <p className="empty-state">{t("Retrieve astronomical data to calculate the sight reduction.", language)}</p>}
-            {currentSun && !reduction && <p className="empty-state">{reductionState.error ?? t("Enter a sextant altitude to calculate Ho and the intercept.", language)}</p>}
+            {currentSun && !reduction && <p className="empty-state">{t(reductionState.error ?? "Enter a sextant altitude to calculate Ho and the intercept.", language)}</p>}
             {reduction && <>
               <div className="reduction-equation">
                 <div><span>Hs</span><strong>{formatAngle(parseAngle(draft.sextantAltitude))}</strong></div><b>+</b>
