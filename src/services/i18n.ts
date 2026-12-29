@@ -347,6 +347,11 @@ const additionalTranslations: Record<Exclude<Language, "en">, Record<string, str
     "Reduced observed altitude is outside the valid range.": "La altura observada reducida está fuera del intervalo válido."
   }
 };
+export const translationKeys = [...new Set([...Object.keys(translations.pt), ...Object.keys(additionalTranslations.pt)])];
+export function getMissingTranslationKeys(language: Exclude<Language, "en">, keys: readonly string[] = translationKeys): string[] {
+  return keys.filter((key) => !Object.prototype.hasOwnProperty.call(translations[language], key) &&
+    !Object.prototype.hasOwnProperty.call(additionalTranslations[language], key));
+}
 export function normalizeLanguage(value: unknown): Language { return value === "pt" || value === "es" ? value : "en"; }
 export function readLanguagePreference(storage: Pick<Storage, "getItem">): Language {
   try { return normalizeLanguage(storage.getItem(LANGUAGE_STORAGE_KEY)); } catch { return "en"; }
