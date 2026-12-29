@@ -229,12 +229,17 @@ export default function App() {
     let latitude: number, longitude: number;
     try { latitude = parseCoordinate(draft.latitude, "latitude"); longitude = parseCoordinate(draft.longitude, "longitude"); }
     catch (cause) { setError(cause instanceof Error ? cause.message : "Enter valid latitude and longitude coordinates."); return; }
-    let hs: number;
-    try { hs = parseAngle(draft.sextantAltitude); } catch (cause) { setError(cause instanceof Error ? cause.message : "Enter a valid sextant altitude."); return; }
     const ic = Number(draft.indexCorrection), eye = Number(draft.eyeHeight);
-    if (draft.sextantAltitude.trim() === "" || !Number.isFinite(hs) || hs < 0 || hs > 90 ||
-        !Number.isFinite(ic) || !Number.isFinite(eye) || eye < 0) {
-      setError("Enter a valid Hs (0°–90°), signed index correction and non-negative height of eye."); return;
+    if (!Number.isFinite(ic) || !Number.isFinite(eye) || eye < 0) {
+      setError("Enter a valid signed index correction and non-negative height of eye."); return;
+    }
+    if (draft.sextantAltitude.trim() !== "") {
+      try {
+        const hs = parseAngle(draft.sextantAltitude);
+        if (!Number.isFinite(hs) || hs < 0 || hs > 90) throw new Error("Sextant altitude must be between 0° and 90°.");
+      } catch (cause) {
+        setError(cause instanceof Error ? cause.message : "Enter a valid sextant altitude."); return;
+      }
     }
     setLoading(true);
     try {
@@ -289,14 +294,14 @@ export default function App() {
                 return group.length ? <optgroup key={kind} label={t(kind === "sun" ? "Sun" : kind === "moon" ? "Moon" : kind === "planet" ? "Planets" : "Navigation stars", language)}>{group.map((body) => <option key={body.id} value={body.id}>{body.object}</option>)}</optgroup> : null;
               })}
             </select><small>{currentBodies.length ? t("Choose an object returned by USNO for this date, time and position.", language) : t("Retrieve celestial data to load available objects.", language)}</small></label>
-            <label>{t("Sextant altitude", language)}<span className="field-unit">Hs · °</span><input type="text" inputMode="text" placeholder="42° 22.902′ or 42° 22′ 54.1″" value={draft.sextantAltitude} onChange={(e) => update("sextantAltitude", e.target.value)} required /></label>
+            <label>{t("Sextant altitude", language)}<span className="field-unit">Hs · °</span><input type="text" inputMode="text" placeholder="42° 22.902′ or 42° 22′ 54.1″" value={draft.sextantAltitude} onChange={(e) => update("sextantAltitude", e.target.value)} /></label>
             <div className="coordinate-grid">
               <label>{t("Index correction", language)}<span className="field-unit">signed · °</span><input type="number" step="0.0001" value={draft.indexCorrection} onChange={(e) => update("indexCorrection", e.target.value)} required /><small>{t("Positive values are added to Hs.", language)}</small></label>
               <label>{t("Height of eye", language)}<span className="field-unit">{t("metres", language)}</span><input type="number" step="0.1" min="0" value={draft.eyeHeight} onChange={(e) => update("eyeHeight", e.target.value)} required /></label>
             </div>
             {(selectedBody?.kind === "sun" || selectedBody?.kind === "moon") && <label>{t("Observed limb", language)}<select value={draft.limb} onChange={(e) => update("limb", e.target.value as SunLimb)}><option value="lower">{t("Lower limb", language)}</option><option value="upper">{t("Upper limb", language)}</option><option value="centre">{t("Centre", language)}</option></select></label>}
           </div>
-          <button className="primary-button" type="submit" disabled={loading}>{loading ? t("Retrieving ephemeris…", language) : t("Retrieve celestial data", language)} <span aria-hidden="true">↗</span></button>
+          <button className="primary-button" type="submit" disabled={loading}>{loading ? t("Retrieving ephemeris…", language) : t("Load celestial bodies", language)} <span aria-hidden="true">↗</span></button>
           <button className="secondary-button" type="button" onClick={addCurrentSight} disabled={!reduction || !plotGeometry}>{t("Add sight to fix", language)}<span aria-hidden="true">＋</span></button>
           <p className="form-note">{t("Provider: U.S. Naval Observatory · Public API", language)}</p>
           {error && <div className="error-state form-error" role="alert"><strong>{t("Calculation request failed", language)}</strong><span>{t(error, language)}</span><small>{t("If this is a browser CORS error, the provider can be moved behind a backend without changing the sight workspace.", language)}</small></div>}
