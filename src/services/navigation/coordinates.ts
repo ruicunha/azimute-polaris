@@ -14,7 +14,7 @@ export function parseCoordinate(input: string, axis: CoordinateAxis): number {
   const hemisphereMatches = [...text.matchAll(/[NSEW]/g)];
   if (hemisphereMatches.length > 1) throw new Error("Use only one coordinate hemisphere.");
   const hemisphere = hemisphereMatches[0]?.[0];
-  if (hemisphere && !hemisphereForAxis[axis].includes(hemisphere)) throw new Error(hemisphere === "N" || hemisphere === "S" ? "Use N or S for latitude." : "Use E or W for longitude.");
+  if (hemisphere && !hemisphereForAxis[axis].includes(hemisphere)) throw new Error(axis === "latitude" ? "Use N or S for latitude." : "Use E or W for longitude.");
   text = text.replace(/[NSEW]/g, " ").replace(/[°º]/g, " ").replace(/[′']/g, " ").replace(/[″"]/g, " ").replace(/:/g, " ").replace(/,/g, ".");
   const tokens = text.trim().split(/\s+/).filter(Boolean);
   if (tokens.length < 1 || tokens.length > 3) throw new Error("Use DD, DMM or DMS coordinate notation.");
