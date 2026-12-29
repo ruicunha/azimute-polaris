@@ -332,7 +332,7 @@ export default function App() {
               <div className="data-grid">
                 <DataValue label={t("Greenwich hour angle · GHA", language)} value={formatAngle(currentBody.gha)} />
                 <DataValue label={t("Declination · Dec", language)} value={formatAngle(currentBody.declination)} />
-                <DataValue label={t("Computed altitude · Hc", language)} value={formatAngle(currentBody.computedAltitude)} />
+                <DataValue label={t("Computed altitude · Hc", language)} value={formatAngle(currentBody!.computedAltitude)} />
                 <DataValue label={t("True azimuth · Zn", language)} value={formatAngle(currentBody.azimuth)} />
               </div>
               <div className="corrections"><div className="correction-heading"><h3>{t("USNO altitude corrections · degrees", language)}</h3><span>{t(currentBody.kind === "sun" || currentBody.kind === "moon" ? "LOWER LIMB BASIS" : "CENTRE OF LIGHT", language)}</span></div>
