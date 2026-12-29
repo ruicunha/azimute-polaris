@@ -35,7 +35,7 @@ const translations: Record<Exclude<Language, "en">, Record<string, string>> = {
     "The DR track contains a time gap.": "A derrota estimada contém uma lacuna temporal.",
     "The DR track contains overlapping time intervals.": "A derrota estimada contém intervalos temporais sobrepostos.",
     "The DR track does not cover the full interval to the fix epoch.": "A derrota estimada não cobre todo o intervalo até à época da posição calculada.",
-    "Unable to transfer the DR track.": "Não foi possível transferir a derrota estimada."
+    "Unable to transfer the DR track.": "Não foi possível transferir a derrota estimada.",
     "LOP CROSSING ANGLES": "ÂNGULOS DE CRUZAMENTO DAS LDP",
     "GEOMETRY CONDITION": "CONDICIONAMENTO GEOMÉTRICO",
     "WEAK GEOMETRY": "GEOMETRIA FRACA",
@@ -199,7 +199,7 @@ const translations: Record<Exclude<Language, "en">, Record<string, string>> = {
     "The DR track contains a time gap.": "La derrota estimada contiene un hueco temporal.",
     "The DR track contains overlapping time intervals.": "La derrota estimada contiene intervalos temporales solapados.",
     "The DR track does not cover the full interval to the fix epoch.": "La derrota estimada no cubre todo el intervalo hasta la época de la posición calculada.",
-    "Unable to transfer the DR track.": "No se pudo transferir la derrota estimada."
+    "Unable to transfer the DR track.": "No se pudo transferir la derrota estimada.",
     "LOP CROSSING ANGLES": "ÁNGULOS DE CRUCE DE LAS LDP",
     "GEOMETRY CONDITION": "CONDICIONAMIENTO GEOMÉTRICO",
     "WEAK GEOMETRY": "GEOMETRÍA DÉBIL",
