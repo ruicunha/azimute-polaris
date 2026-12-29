@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { calculateIntercept, reduceSunSight } from "./sight-reduction";
+import { calculateIntercept, reduceCelestialSight, reduceSunSight } from "./sight-reduction";
 import {
   buildSightPlotGeometry,
   destinationPoint,
