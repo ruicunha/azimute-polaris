@@ -228,12 +228,13 @@ export default function App() {
     let latitude: number, longitude: number;
     try { latitude = parseCoordinate(draft.latitude, "latitude"); longitude = parseCoordinate(draft.longitude, "longitude"); }
     catch (cause) { setError(cause instanceof Error ? cause.message : "Enter valid latitude and longitude coordinates."); return; }
-    let hs: number;
-    try { hs = parseAngle(draft.sextantAltitude); } catch (cause) { setError(cause instanceof Error ? cause.message : "Enter a valid sextant altitude."); return; }
     const ic = Number(draft.indexCorrection), eye = Number(draft.eyeHeight);
-    if (draft.sextantAltitude.trim() === "" || !Number.isFinite(hs) || hs < 0 || hs > 90 ||
-        !Number.isFinite(ic) || !Number.isFinite(eye) || eye < 0) {
-      setError("Enter a valid Hs (0°–90°), signed index correction and non-negative height of eye."); return;
+    if (!Number.isFinite(ic) || !Number.isFinite(eye) || eye < 0) {
+      setError("Enter a valid signed index correction and non-negative height of eye."); return;
+    }
+    if (draft.sextantAltitude.trim() !== "") {
+      try { parseAngle(draft.sextantAltitude); }
+      catch (cause) { setError(cause instanceof Error ? cause.message : "Enter a valid sextant altitude."); return; }
     }
     setLoading(true);
     try {
@@ -282,7 +283,7 @@ export default function App() {
           <div className="field-section">
             <h3>{t("Sextant observation", language)}</h3>
             {currentBodies.length > 0 && <label>{t("Celestial body", language)}<select value={currentBody?.object ?? ""} onChange={(e) => update("body", e.target.value)}>{(["sun", "moon", "planet", "star"] as CelestialBodyKind[]).map((kind) => { const options = currentBodies.filter((body) => body.kind === kind); return options.length ? <optgroup key={kind} label={t(kind === "sun" ? "Sun" : kind === "moon" ? "Moon" : kind === "planet" ? "Planets" : "Stars", language)}>{options.map((body) => <option key={body.object} value={body.object}>{body.kind === "star" ? body.object : t(body.object, language)}{body.navigationStarNumber ? " · #" + body.navigationStarNumber : ""}</option>)}</optgroup> : null; })}</select></label> }
-            <label>{t("Sextant altitude", language)}<span className="field-unit">Hs · °</span><input type="text" inputMode="text" placeholder="42° 22.902′ or 42° 22′ 54.1″" value={draft.sextantAltitude} onChange={(e) => update("sextantAltitude", e.target.value)} required /></label>
+            <label>{t("Sextant altitude", language)}<span className="field-unit">Hs · °</span><input type="text" inputMode="text" placeholder="42° 22.902′ or 42° 22′ 54.1″" value={draft.sextantAltitude} onChange={(e) => update("sextantAltitude", e.target.value)} /></label>
             <div className="coordinate-grid">
               <label>{t("Index correction", language)}<span className="field-unit">signed · °</span><input type="number" step="0.0001" value={draft.indexCorrection} onChange={(e) => update("indexCorrection", e.target.value)} required /><small>{t("Positive values are added to Hs.", language)}</small></label>
               <label>{t("Height of eye", language)}<span className="field-unit">{t("metres", language)}</span><input type="number" step="0.1" min="0" value={draft.eyeHeight} onChange={(e) => update("eyeHeight", e.target.value)} required /></label>
