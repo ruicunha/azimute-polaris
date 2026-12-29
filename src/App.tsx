@@ -10,6 +10,8 @@ import { advanceSightGeometry, intersectLinesOfPosition } from "./services/navig
 import type { PositionFixResult } from "./services/navigation/position-fix";
 import { SightMap } from "./components/navigation/SightMap";
 import type { SightMapEntry } from "./components/navigation/SightMap";
+import { formatCoordinate, parseCoordinate } from "./services/navigation/coordinates";
+import type { CoordinateFormat } from "./services/navigation/coordinates";
 
 interface SightDraft {
   date: string; timeUt1: string; latitude: string; longitude: string;
@@ -36,8 +38,7 @@ const initialDraft: SightDraft = {
   sextantAltitude: "", indexCorrection: "0", eyeHeight: "2", limb: "lower",
 };
 const formatAngle = (value: number) => value.toFixed(4) + "°";
-const formatCoordinate = (value: number, positive: string, negative: string) =>
-  Math.abs(value).toFixed(5) + "° " + (value < 0 ? negative : positive);
+const defaultCoordinateSettings = { displayFormat: "dd", copyFormat: "dd" } as const;
 const requestKey = (draft: SightDraft) => [draft.date, draft.timeUt1, draft.latitude, draft.longitude].join("|");
 
 export default function App() {
@@ -57,18 +58,41 @@ export default function App() {
   });
   const [courseOverGround, setCourseOverGround] = useState("");
   const [speedOverGround, setSpeedOverGround] = useState("");
+  const [coordinateSettings, setCoordinateSettings] = useState<{ displayFormat: CoordinateFormat; copyFormat: CoordinateFormat }>(() => {
+    try {
+      const saved = JSON.parse(localStorage.getItem("azimute-polaris:coordinate-settings") ?? "null") as Partial<{ displayFormat: CoordinateFormat; copyFormat: CoordinateFormat }> | null;
+      const valid = (value: unknown): value is CoordinateFormat => value === "dd" || value === "dmm" || value === "dms";
+      return {
+        displayFormat: valid(saved?.displayFormat) ? saved.displayFormat : defaultCoordinateSettings.displayFormat,
+        copyFormat: valid(saved?.copyFormat) ? saved.copyFormat : defaultCoordinateSettings.copyFormat,
+      };
+    } catch { return { ...defaultCoordinateSettings }; }
+  });
+  const [copyFeedback, setCopyFeedback] = useState<string | null>(null);
 
   useEffect(() => { localStorage.setItem("azimute-polaris:sight-draft", JSON.stringify(draft)); }, [draft]);
   useEffect(() => { localStorage.setItem("azimute-polaris:sights", JSON.stringify(sights)); }, [sights]);
+  useEffect(() => { localStorage.setItem("azimute-polaris:coordinate-settings", JSON.stringify(coordinateSettings)); }, [coordinateSettings]);
 
-  const position = useMemo(() => ({ latitude: Number(draft.latitude), longitude: Number(draft.longitude) }), [draft.latitude, draft.longitude]);
-  const positionLabel = useMemo(() =>
-    Number.isFinite(position.latitude) && Number.isFinite(position.longitude)
-      ? formatCoordinate(position.latitude, "N", "S") + " · " + formatCoordinate(position.longitude, "E", "W")
-      : "Position not set", [position]);
+  const parsedPosition = useMemo(() => {
+    try { return { latitude: parseCoordinate(draft.latitude, "latitude"), longitude: parseCoordinate(draft.longitude, "longitude") }; }
+    catch { return null; }
+  }, [draft.latitude, draft.longitude]);
+  const position = parsedPosition ?? { latitude: 38.7223, longitude: -9.1393 };
+  const positionLabel = useMemo(() => parsedPosition
+    ? formatCoordinate(position.latitude, "latitude", coordinateSettings.displayFormat) + " · " + formatCoordinate(position.longitude, "longitude", coordinateSettings.displayFormat)
+    : "Position not set", [position, parsedPosition, coordinateSettings.displayFormat]);
 
   function update<K extends keyof SightDraft>(key: K, value: SightDraft[K]) {
     setDraft((current) => ({ ...current, [key]: value }));
+  }
+  async function copyPosition(point: { latitude: number; longitude: number }, label: string) {
+    const text = formatCoordinate(point.latitude, "latitude", coordinateSettings.copyFormat) + ", " + formatCoordinate(point.longitude, "longitude", coordinateSettings.copyFormat);
+    try {
+      await navigator.clipboard.writeText(text);
+      setCopyFeedback(label);
+      window.setTimeout(() => setCopyFeedback((current) => current === label ? null : current), 1600);
+    } catch { setError("Unable to copy coordinates. Check clipboard permissions in the browser."); }
   }
 
   const currentSun = sunContextKey === requestKey(draft) ? sun : null;
@@ -191,11 +215,10 @@ export default function App() {
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault(); setError(null);
-    const latitude = Number(draft.latitude), longitude = Number(draft.longitude);
+    let latitude: number, longitude: number;
+    try { latitude = parseCoordinate(draft.latitude, "latitude"); longitude = parseCoordinate(draft.longitude, "longitude"); }
+    catch (cause) { setError(cause instanceof Error ? cause.message : "Enter valid latitude and longitude coordinates."); return; }
     const hs = Number(draft.sextantAltitude), ic = Number(draft.indexCorrection), eye = Number(draft.eyeHeight);
-    if (!Number.isFinite(latitude) || latitude < -90 || latitude > 90 || !Number.isFinite(longitude) || longitude < -180 || longitude > 180) {
-      setError("Enter a valid latitude (−90 to 90) and longitude (−180 to 180)."); return;
-    }
     if (draft.sextantAltitude.trim() === "" || !Number.isFinite(hs) || hs < 0 || hs > 90 ||
         !Number.isFinite(ic) || !Number.isFinite(eye) || eye < 0) {
       setError("Enter a valid Hs (0°–90°), signed index correction and non-negative height of eye."); return;
@@ -215,7 +238,12 @@ export default function App() {
     <main className="app-shell">
       <header className="topbar">
         <a className="brand" href="./" aria-label="Azimute Polaris home"><span className="brand-mark">✳</span><span><strong>AZIMUTE</strong><em>POLARIS</em></span></a>
-        <div className="topbar-right"><span className="connection-indicator"><i /> LOCAL WORKSPACE</span><span className="product-label">CELESTIAL NAVIGATION</span></div>
+        <div className="topbar-right"><span className="connection-indicator"><i /> LOCAL WORKSPACE</span><span className="product-label">CELESTIAL NAVIGATION</span>
+          <details className="settings-menu"><summary>SETTINGS</summary><div className="settings-popover">
+            <label>Coordinate display<select value={coordinateSettings.displayFormat} onChange={(event) => setCoordinateSettings((current) => ({ ...current, displayFormat: event.target.value as CoordinateFormat }))}><option value="dd">Decimal degrees (DD)</option><option value="dmm">Degrees &amp; decimal minutes (DMM)</option><option value="dms">Degrees, minutes &amp; seconds (DMS)</option></select></label>
+            <label>Coordinate copy<select value={coordinateSettings.copyFormat} onChange={(event) => setCoordinateSettings((current) => ({ ...current, copyFormat: event.target.value as CoordinateFormat }))}><option value="dd">Decimal degrees (DD)</option><option value="dmm">Degrees &amp; decimal minutes (DMM)</option><option value="dms">Degrees, minutes &amp; seconds (DMS)</option></select></label>
+          </div></details>
+        </div>
       </header>
 
       <section className="page-heading">
@@ -231,8 +259,9 @@ export default function App() {
             <label>Date<input type="date" value={draft.date} onChange={(e) => update("date", e.target.value)} required /></label>
             <label>Observation time <span className="field-unit">UT1</span><input type="time" step="1" value={draft.timeUt1} onChange={(e) => update("timeUt1", e.target.value)} required /><small>USNO expects UT1. UTC conversion is not yet applied.</small></label>
             <div className="coordinate-grid">
-              <label>Latitude <span className="field-unit">N +</span><input type="number" step="any" min="-90" max="90" value={draft.latitude} onChange={(e) => update("latitude", e.target.value)} required /></label>
-              <label>Longitude <span className="field-unit">E +</span><input type="number" step="any" min="-180" max="180" value={draft.longitude} onChange={(e) => update("longitude", e.target.value)} required /></label>
+              <label>Latitude <span className="field-unit">N +</span><input type="text" inputMode="text" placeholder="38° 43.338′ N" value={draft.latitude} onChange={(e) => update("latitude", e.target.value)} required /></label>
+              <label>Longitude <span className="field-unit">E +</span><input type="text" inputMode="text" placeholder="9° 08.358′ W" value={draft.longitude} onChange={(e) => update("longitude", e.target.value)} required /></label>
+              <small className="coordinate-hint">Accepts decimal degrees, degrees/minutes or degrees/minutes/seconds.</small>
             </div>
           </div>
           <div className="field-section">
@@ -253,7 +282,7 @@ export default function App() {
         <div className="main-column">
           <section className="panel plot-panel">
             <div className="panel-heading"><div><p className="eyebrow">02 / PLOTTING BOARD</p><h2>Azimuth &amp; LOP construction</h2></div><span className="plot-status">{fixPosition ? "FIX CALCULATED" : sights.length + " SIGHTS · " + (reduction ? "READY TO ADD" : "SESSION")}</span></div>
-            <div className="plot-meta"><span>ASSUMED POSITION</span><strong>{positionLabel}</strong><span className="plot-meta-spacer" /><span>BEARING REFERENCE</span><strong>TRUE NORTH</strong></div>
+            <div className="plot-meta"><span>ASSUMED POSITION</span><strong>{positionLabel}</strong><button type="button" className="coordinate-copy" onClick={() => void copyPosition(position, "assumed")} disabled={!parsedPosition || copyFeedback === "assumed"}>{copyFeedback === "assumed" ? "COPIED" : "COPY"}</button><span className="plot-meta-spacer" /><span>BEARING REFERENCE</span><strong>TRUE NORTH</strong></div>
             <div className="fix-controls">
               <div><label>Course over ground <span className="field-unit">COG · °T</span><input type="number" min="0" max="359.9999" step="0.1" placeholder="Required for time transfer" value={courseOverGround} onChange={(event) => setCourseOverGround(event.target.value)} /></label></div>
               <div><label>Speed over ground <span className="field-unit">SOG · knots</span><input type="number" min="0" step="0.1" placeholder="Required for time transfer" value={speedOverGround} onChange={(event) => setSpeedOverGround(event.target.value)} /></label></div>
@@ -271,7 +300,7 @@ export default function App() {
             <div className="plot-legend"><span><i className="legend-ap" /> Assumed position</span><span><i className="legend-az" /> Azimuths</span><span><i className="legend-lop" /> LOPs</span><span><i className="legend-fix" /> Estimated fix</span></div>
             <div className="construction-note"><span className="note-icon">i</span><p>{plottedState.timeTransferMessage ?? (reduction ? "Add this reduced observation to the session. LOPs at different times require DR transfer before a fix can be calculated." : "Retrieve the Sun ephemeris and enter Hs to plot an observation. Add at least two sights to calculate a fix.")} The basemap is for reference only and is not an official nautical chart.</p></div>
             {fixPosition && plottedState.fixResult.status === "solved" && <div className="geographic-results fix-results">
-              <div><span>ESTIMATED POSITION · {plottedState.fixResult.fix.observationCount} LOPS</span><strong>{formatCoordinate(fixPosition.latitude, "N", "S")} · {formatCoordinate(fixPosition.longitude, "E", "W")}</strong></div>
+              <div><span>ESTIMATED POSITION · {plottedState.fixResult.fix.observationCount} LOPS</span><strong>{formatCoordinate(fixPosition.latitude, "latitude", coordinateSettings.displayFormat)} · {formatCoordinate(fixPosition.longitude, "longitude", coordinateSettings.displayFormat)}</strong><button type="button" className="coordinate-copy" onClick={() => void copyPosition(fixPosition, "fix")} disabled={copyFeedback === "fix"}>{copyFeedback === "fix" ? "COPIED" : "COPY FIX"}</button></div>
               <div><span>RMS RESIDUAL</span><strong>{plottedState.fixResult.fix.rmsResidualNauticalMiles.toFixed(3)} NM</strong></div>
               <div><span>MAX RESIDUAL</span><strong>{plottedState.fixResult.fix.maxResidualNauticalMiles.toFixed(3)} NM</strong></div>
             </div>}
