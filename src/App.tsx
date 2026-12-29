@@ -10,7 +10,7 @@ import { advanceSightGeometry, intersectLinesOfPosition } from "./services/navig
 import type { PositionFixResult } from "./services/navigation/position-fix";
 import { SightMap } from "./components/navigation/SightMap";
 import type { SightMapEntry } from "./components/navigation/SightMap";
-import { formatCoordinate, parseCoordinate } from "./services/navigation/coordinates";
+import { formatCoordinate, parseAngle, parseCoordinate } from "./services/navigation/coordinates";
 import type { CoordinateFormat } from "./services/navigation/coordinates";
 
 interface SightDraft {
@@ -99,7 +99,7 @@ export default function App() {
   const reductionState = useMemo((): { result: SightReductionResult | null; error: string | null } => {
     if (!currentSun || draft.sextantAltitude.trim() === "") return { result: null, error: null };
     try {
-      const hs = Number(draft.sextantAltitude);
+      const hs = parseAngle(draft.sextantAltitude);
       const ic = Number(draft.indexCorrection);
       const eye = Number(draft.eyeHeight);
       if (![hs, ic, eye].every(Number.isFinite)) throw new Error("Hs, index correction and height of eye must be valid numbers.");
@@ -196,12 +196,12 @@ export default function App() {
     const timestamp = Date.parse(draft.date + "T" + draft.timeUt1 + "Z");
     if (!Number.isFinite(timestamp)) { setError("Enter a valid observation date and UT1 time."); return; }
     const observedAt = draft.date + " " + draft.timeUt1 + " UT1";
-    if (sights.some((sight) => sight.timestamp === timestamp && sight.hs === Number(draft.sextantAltitude))) {
+    if (sights.some((sight) => sight.timestamp === timestamp && sight.hs === parseAngle(draft.sextantAltitude))) {
       setError("This observation is already in the plotting session."); return;
     }
     setSights((current) => [...current, {
       id: crypto.randomUUID(), observedAt, timestamp,
-      hs: Number(draft.sextantAltitude), ho: reduction.observedAltitude,
+      hs: parseAngle(draft.sextantAltitude), ho: reduction.observedAltitude,
       hc: currentSun.computedAltitude, azimuth: reduction.azimuth,
       interceptNauticalMiles: reduction.interceptNauticalMiles,
       direction: reduction.direction, geometry: plotGeometry,
@@ -218,7 +218,9 @@ export default function App() {
     let latitude: number, longitude: number;
     try { latitude = parseCoordinate(draft.latitude, "latitude"); longitude = parseCoordinate(draft.longitude, "longitude"); }
     catch (cause) { setError(cause instanceof Error ? cause.message : "Enter valid latitude and longitude coordinates."); return; }
-    const hs = Number(draft.sextantAltitude), ic = Number(draft.indexCorrection), eye = Number(draft.eyeHeight);
+    let hs: number;
+    try { hs = parseAngle(draft.sextantAltitude); } catch (cause) { setError(cause instanceof Error ? cause.message : "Enter a valid sextant altitude."); return; }
+    const ic = Number(draft.indexCorrection), eye = Number(draft.eyeHeight);
     if (draft.sextantAltitude.trim() === "" || !Number.isFinite(hs) || hs < 0 || hs > 90 ||
         !Number.isFinite(ic) || !Number.isFinite(eye) || eye < 0) {
       setError("Enter a valid Hs (0°–90°), signed index correction and non-negative height of eye."); return;
@@ -266,7 +268,7 @@ export default function App() {
           </div>
           <div className="field-section">
             <h3>Sextant observation</h3>
-            <label>Sextant altitude <span className="field-unit">Hs · degrees</span><input type="number" step="0.0001" min="0" max="90" placeholder="e.g. 42.3817" value={draft.sextantAltitude} onChange={(e) => update("sextantAltitude", e.target.value)} required /></label>
+            <label>Sextant altitude <span className="field-unit">Hs · °</span><input type="text" inputMode="text" placeholder="42° 22.902′ or 42° 22′ 54.1″" value={draft.sextantAltitude} onChange={(e) => update("sextantAltitude", e.target.value)} required /></label>
             <div className="coordinate-grid">
               <label>Index correction <span className="field-unit">signed · °</span><input type="number" step="0.0001" value={draft.indexCorrection} onChange={(e) => update("indexCorrection", e.target.value)} required /><small>Positive values are added to Hs.</small></label>
               <label>Height of eye <span className="field-unit">metres</span><input type="number" step="0.1" min="0" value={draft.eyeHeight} onChange={(e) => update("eyeHeight", e.target.value)} required /></label>
@@ -334,7 +336,7 @@ export default function App() {
             {currentSun && !reduction && <p className="empty-state">{reductionState.error ?? "Enter a sextant altitude to calculate Ho and the intercept."}</p>}
             {reduction && <>
               <div className="reduction-equation">
-                <div><span>Hs</span><strong>{formatAngle(Number(draft.sextantAltitude))}</strong></div><b>+</b>
+                <div><span>Hs</span><strong>{formatAngle(parseAngle(draft.sextantAltitude))}</strong></div><b>+</b>
                 <div><span>Index correction</span><strong>{formatAngle(Number(draft.indexCorrection))}</strong></div><b>+</b>
                 <div><span>Dip</span><strong>{formatAngle(reduction.dipCorrection)}</strong></div><b>+</b>
                 <div><span>USNO altitude corrections</span><strong>{formatAngle(reduction.totalAltitudeCorrection)}</strong></div>
