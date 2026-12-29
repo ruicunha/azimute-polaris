@@ -35,10 +35,11 @@ interface SightMapProps {
   assumedPosition: GeographicPoint;
   sights: SightMapEntry[];
   fixPosition: GeographicPoint | null;
+  fixRegion?: GeographicPoint[] | null;
 }
 
-type OverlayProperties = { kind: "assumed-position" | "azimuth" | "determinative-point" | "line-of-position" | "fix"; label: string; color?: string; visible?: boolean };
-type OverlayState = { assumedPosition: GeographicPoint; sights: SightMapEntry[]; fixPosition: GeographicPoint | null };
+type OverlayProperties = { kind: "assumed-position" | "azimuth" | "determinative-point" | "line-of-position" | "fix" | "fix-region"; label: string; color?: string; visible?: boolean };
+type OverlayState = { assumedPosition: GeographicPoint; sights: SightMapEntry[]; fixPosition: GeographicPoint | null; fixRegion?: GeographicPoint[] | null };
 
 // Open Waters Seascape provides a complete MapLibre style with bathymetry,
 // depth contours, soundings and drying areas. Its style also includes the
@@ -95,6 +96,15 @@ function buildOverlay(state: OverlayState): FeatureCollection<Geometry, OverlayP
       geometry: lineGeometry(lopPoints),
     });
   });
+  if (state.fixRegion && state.fixRegion.length >= 3) {
+    const ring = state.fixRegion.map((vertex) => [vertex.longitude, vertex.latitude] as [number, number]);
+    ring.push(ring[0]);
+    features.push({
+      type: "Feature",
+      properties: { kind: "fix-region", label: "COCKED HAT" },
+      geometry: { type: "Polygon", coordinates: [ring] },
+    });
+  }
   if (state.fixPosition) {
     features.push(point([state.fixPosition.longitude, state.fixPosition.latitude], "fix", "FIX"));
   }
@@ -113,6 +123,7 @@ function fitSight(map: MapLibreMap, state: OverlayState) {
     sight.geometry.lineOfPosition.end,
   ])];
   if (state.fixPosition) points.push(state.fixPosition);
+  if (state.fixRegion) points.push(...state.fixRegion);
   const longitudes = points.map((point) => unwrapLongitudeNear(point.longitude, state.assumedPosition.longitude));
   const latitudes = points.map((point) => point.latitude);
   map.fitBounds([
@@ -121,12 +132,12 @@ function fitSight(map: MapLibreMap, state: OverlayState) {
   ], { padding: 70, maxZoom: 10, duration: 500 });
 }
 
-export function SightMap({ language, assumedPosition, sights, fixPosition }: SightMapProps) {
+export function SightMap({ language, assumedPosition, sights, fixPosition, fixRegion = null }: SightMapProps) {
   const containerRef = useRef<HTMLDivElement | null>(null);
   const mapRef = useRef<MapLibreMap | null>(null);
-  const latestStateRef = useRef<OverlayState>({ assumedPosition, sights, fixPosition });
+  const latestStateRef = useRef<OverlayState>({ assumedPosition, sights, fixPosition, fixRegion });
   const [mapStatus, setMapStatus] = useState<"loading" | "ready" | "error">("loading");
-  latestStateRef.current = { assumedPosition, sights, fixPosition };
+  latestStateRef.current = { assumedPosition, sights, fixPosition, fixRegion };
 
   useEffect(() => {
     if (!containerRef.current || mapRef.current) return;
@@ -145,6 +156,13 @@ export function SightMap({ language, assumedPosition, sights, fixPosition }: Sig
     map.once("load", () => {
       const initialState = latestStateRef.current;
       map.addSource("celestial-sights", { type: "geojson", data: buildOverlay(initialState) });
+      map.addLayer({
+        id: "fix-region",
+        type: "fill",
+        source: "celestial-sights",
+        filter: ["==", ["get", "kind"], "fix-region"],
+        paint: { "fill-color": "#8ed1ae", "fill-opacity": 0.16, "fill-outline-color": "#8ed1ae" },
+      });
       map.addLayer({
         id: "sight-azimuth",
         type: "line",
@@ -204,7 +222,7 @@ export function SightMap({ language, assumedPosition, sights, fixPosition }: Sig
     if (map.isStyleLoaded()) updateOverlay();
     else map.once("load", updateOverlay);
     return () => { map.off("load", updateOverlay); };
-  }, [assumedPosition, sights, fixPosition]);
+  }, [assumedPosition, sights, fixPosition, fixRegion]);
 
   return (
     <div className="map-frame">
