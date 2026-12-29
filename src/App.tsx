@@ -115,7 +115,7 @@ export default function App() {
       if (![hs, ic, eye].every(Number.isFinite)) throw new Error(t("Hs, index correction and height of eye must be valid numbers.", language));
       return { result: reduceCelestialSight({
         bodyKind: currentBody.kind, sextantAltitude: hs, indexCorrection: ic, heightOfEyeMetres: eye,
-        limb: draft.limb, computedAltitude: currentBody.computedAltitude, azimuth: currentBody.azimuth,
+        limb: draft.limb, computedAltitude: currentBody!.computedAltitude, azimuth: currentBody.azimuth,
         altitudeCorrections: currentBody.altitudeCorrections,
       }), error: null };
     } catch (cause) {
