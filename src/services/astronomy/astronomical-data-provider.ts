@@ -1,3 +1,5 @@
+export type CelestialBodyKind = "sun" | "moon" | "planet" | "star";
+
 export interface CelestialNavigationRequest {
   date: string;
   /** Observation time expressed in UT1, not local time or UTC. */
@@ -13,10 +15,16 @@ export interface AltitudeCorrections {
   semidiameter: number;
   parallax: number;
   sum: number;
+  /** USNO flag indicating whether the correction values are available for use. */
+  isCorrected?: boolean;
 }
 
 export interface CelestialBodyData {
+  /** Display name returned by the astronomical provider. */
   object: string;
+  kind: CelestialBodyKind;
+  /** USNO navigational-star catalogue number, when supplied. */
+  navigationStarNumber?: number;
   gha: number;
   declination: number;
   computedAltitude: number;
@@ -25,5 +33,6 @@ export interface CelestialBodyData {
 }
 
 export interface AstronomicalDataProvider {
-  getSunData(request: CelestialNavigationRequest): Promise<CelestialBodyData>;
+  /** Returns all navigational celestial bodies available for this time and position. */
+  getCelestialBodies(request: CelestialNavigationRequest): Promise<CelestialBodyData[]>;
 }

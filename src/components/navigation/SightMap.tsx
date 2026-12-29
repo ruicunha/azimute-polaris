@@ -16,6 +16,7 @@ import {
   unwrapLongitudeNear,
 } from "../../services/navigation/geodesy";
 import type { GeographicPoint, SightPlotGeometry } from "../../services/navigation/geodesy";
+import type { CelestialBodyKind } from "../../services/astronomy/astronomical-data-provider";
 import { translate } from "../../services/i18n";
 import type { Language } from "../../services/i18n";
 
@@ -24,6 +25,9 @@ setWorkerUrl(workerUrl);
 export interface SightMapEntry {
   id: string;
   azimuth: number;
+  bodyName?: string;
+  bodyKind?: CelestialBodyKind;
+  showLop?: boolean;
   geometry: SightPlotGeometry;
 }
 interface SightMapProps {
@@ -33,7 +37,7 @@ interface SightMapProps {
   fixPosition: GeographicPoint | null;
 }
 
-type OverlayProperties = { kind: "assumed-position" | "azimuth" | "determinative-point" | "line-of-position" | "fix"; label: string };
+type OverlayProperties = { kind: "assumed-position" | "azimuth" | "determinative-point" | "line-of-position" | "fix"; label: string; color?: string; visible?: boolean };
 type OverlayState = { assumedPosition: GeographicPoint; sights: SightMapEntry[]; fixPosition: GeographicPoint | null };
 
 const tileTemplate = import.meta.env.VITE_MAP_TILE_URL || "https://tile.openstreetmap.org/{z}/{x}/{y}.png";
@@ -66,8 +70,11 @@ function buildOverlay(state: OverlayState): FeatureCollection<Geometry, OverlayP
   if (state.sights.length === 0) {
     features.push(point([state.assumedPosition.longitude, state.assumedPosition.latitude], "assumed-position", "AP"));
   }
+  const bodyColors: Record<CelestialBodyKind, string> = { sun: "#e7b45d", moon: "#91b8d7", planet: "#c59bdd", star: "#8fc7ad" };
   state.sights.forEach((sight, index) => {
     const { geometry, azimuth } = sight;
+    const bodyName = sight.bodyName ?? "Sun";
+    const color = bodyColors[sight.bodyKind ?? "sun"];
     features.push(point(
       [geometry.assumedPosition.longitude, geometry.assumedPosition.latitude],
       "assumed-position",
@@ -76,7 +83,7 @@ function buildOverlay(state: OverlayState): FeatureCollection<Geometry, OverlayP
     const azimuthPoints = sampleGeodesicLine(geometry.assumedPosition, azimuth, 0, 30);
     features.push({
       type: "Feature",
-      properties: { kind: "azimuth", label: "Zn" + (index + 1) },
+      properties: { kind: "azimuth", label: "Zn" + (index + 1) + " · " + bodyName, color },
       geometry: lineGeometry(azimuthPoints),
     });
     features.push(point(
@@ -93,7 +100,7 @@ function buildOverlay(state: OverlayState): FeatureCollection<Geometry, OverlayP
     );
     features.push({
       type: "Feature",
-      properties: { kind: "line-of-position", label: "LOP" + (index + 1) },
+      properties: { kind: "line-of-position", label: "LOP" + (index + 1) + " · " + bodyName, color, visible: sight.showLop !== false },
       geometry: lineGeometry(lopPoints),
     });
   });
@@ -152,14 +159,14 @@ export function SightMap({ language, assumedPosition, sights, fixPosition }: Sig
         type: "line",
         source: "celestial-sights",
         filter: ["==", ["get", "kind"], "azimuth"],
-        paint: { "line-color": "#d7ad67", "line-width": 2, "line-dasharray": [2, 1.5], "line-opacity": 0.75 },
+        paint: { "line-color": ["coalesce", ["get", "color"], "#d7ad67"], "line-width": 2, "line-dasharray": [2, 1.5], "line-opacity": 0.75 },
       });
       map.addLayer({
         id: "sight-lop",
         type: "line",
         source: "celestial-sights",
-        filter: ["==", ["get", "kind"], "line-of-position"],
-        paint: { "line-color": "#76b7d0", "line-width": 3 },
+        filter: ["all", ["==", ["get", "kind"], "line-of-position"], ["==", ["get", "visible"], true]],
+        paint: { "line-color": ["coalesce", ["get", "color"], "#76b7d0"], "line-width": 3 },
       });
       map.addLayer({
         id: "sight-points",

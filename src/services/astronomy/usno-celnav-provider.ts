@@ -1,24 +1,89 @@
 import type {
   AstronomicalDataProvider,
   CelestialBodyData,
+  CelestialBodyKind,
   CelestialNavigationRequest,
 } from "./astronomical-data-provider";
 
 const USNO_CELNAV_ENDPOINT = "https://aa.usno.navy.mil/api/celnav";
+const PLANET_NAMES = new Set(["mercury", "venus", "mars", "jupiter", "saturn"]);
 
 interface UsnoBody {
   object?: string;
+  nav_star_number?: number | string;
   almanac_data?: { dec?: number; gha?: number; hc?: number; zn?: number };
-  altitude_corrections?: { refr?: number; sd?: number; pa?: number; sum?: number };
+  altitude_corrections?: {
+    isCorrected?: boolean;
+    refr?: number;
+    sd?: number;
+    pa?: number;
+    sum?: number;
+  };
 }
 
-interface UsnoResponse {
+export interface UsnoCelnavResponse {
   error?: string;
   properties?: { data?: UsnoBody[] };
 }
 
+function finite(value: unknown): value is number {
+  return typeof value === "number" && Number.isFinite(value);
+}
+
+function classifyBody(body: UsnoBody): CelestialBodyKind | null {
+  const name = body.object?.trim().toLowerCase();
+  if (!name) return null;
+  if (name === "sun") return "sun";
+  if (name === "moon") return "moon";
+  if (PLANET_NAMES.has(name)) return "planet";
+  // Polaris is returned with an empty catalogue number; property presence matters.
+  if (body.nav_star_number !== undefined && body.nav_star_number !== null) return "star";
+  return null;
+}
+
+/** Normalizes the documented USNO payload and excludes non-sight entries such as Aries GHA. */
+export function normalizeUsnoCelestialData(payload: UsnoCelnavResponse): CelestialBodyData[] {
+  if (payload.error) throw new Error("USNO calculation error: " + payload.error);
+  const bodies: CelestialBodyData[] = [];
+  for (const body of payload.properties?.data ?? []) {
+    const kind = classifyBody(body);
+    const almanac = body.almanac_data;
+    const corrections = body.altitude_corrections;
+    if (!kind || !body.object || !almanac || !corrections) continue;
+
+    const { dec, gha, hc, zn } = almanac;
+    const { refr, sd, pa, sum, isCorrected } = corrections;
+    // A sight is only reducible when all required almanac and correction values exist.
+    if (![dec, gha, hc, zn, refr, sd, pa, sum].every(finite)) continue;
+    if (isCorrected === false) continue;
+
+    const navigationStarNumber =
+      typeof body.nav_star_number === "number" && Number.isFinite(body.nav_star_number)
+        ? body.nav_star_number
+        : undefined;
+
+    bodies.push({
+      object: body.object.trim(),
+      kind,
+      ...(navigationStarNumber === undefined ? {} : { navigationStarNumber }),
+      declination: dec!,
+      gha: gha!,
+      computedAltitude: hc!,
+      azimuth: zn!,
+      altitudeCorrections: {
+        refraction: refr!,
+        semidiameter: sd!,
+        parallax: pa!,
+        sum: sum!,
+        isCorrected: isCorrected ?? true,
+      },
+    });
+  }
+  return bodies;
+}
+
 export class UsnoCelnavProvider implements AstronomicalDataProvider {
-  async getSunData(request: CelestialNavigationRequest): Promise<CelestialBodyData> {
+  async getCelestialBodies(request: CelestialNavigationRequest): Promise<CelestialBodyData[]> {
     const query = new URLSearchParams({
       date: request.date,
       time: request.timeUt1,
@@ -32,31 +97,12 @@ export class UsnoCelnavProvider implements AstronomicalDataProvider {
       throw new Error("USNO request failed (HTTP " + response.status + ").");
     }
 
-    const payload = (await response.json()) as UsnoResponse;
-    if (payload.error) throw new Error("USNO calculation error: " + payload.error);
-
-    const sun = payload.properties?.data?.find(
-      (body) => body.object?.trim().toLowerCase() === "sun",
-    );
-    if (!sun?.almanac_data || !sun.altitude_corrections) {
-      throw new Error("The USNO response did not contain Sun data. The Sun may be outside the service reporting altitude range for this time and position.");
+    const payload = (await response.json()) as UsnoCelnavResponse;
+    const bodies = normalizeUsnoCelestialData(payload);
+    if (bodies.length === 0) {
+      throw new Error("USNO returned no navigational celestial bodies with complete altitude data for this time and position.");
     }
-
-    const { dec, gha, hc, zn } = sun.almanac_data;
-    const { refr, sd, pa, sum } = sun.altitude_corrections;
-    const required = [dec, gha, hc, zn, refr, sd, pa, sum];
-    if (required.some((value) => typeof value !== "number" || !Number.isFinite(value))) {
-      throw new Error("The USNO response contained incomplete or invalid numerical data.");
-    }
-
-    return {
-      object: sun.object ?? "Sun",
-      declination: dec!,
-      gha: gha!,
-      computedAltitude: hc!,
-      azimuth: zn!,
-      altitudeCorrections: { refraction: refr!, semidiameter: sd!, parallax: pa!, sum: sum! },
-    };
+    return bodies;
   }
 }
 

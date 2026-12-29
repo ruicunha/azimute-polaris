@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { calculateIntercept, reduceSunSight } from "./sight-reduction";
+import { calculateIntercept, reduceCelestialSight, reduceSunSight } from "./sight-reduction";
 import {
   buildSightPlotGeometry,
   destinationPoint,
@@ -127,5 +127,62 @@ describe("WGS84 geodesy", () => {
   it("unwraps longitudes near the assumed position for map framing", () => {
     expect(unwrapLongitudeNear(-179.5, 179.5)).toBe(180.5);
     expect(unwrapLongitudeNear(179.5, -179.5)).toBe(-180.5);
+  });
+});
+
+describe("reduceCelestialSight", () => {
+  const base = {
+    sextantAltitude: 40,
+    indexCorrection: 0.02,
+    heightOfEyeMetres: 0,
+    computedAltitude: 40,
+    azimuth: 123.4,
+    altitudeCorrections: corrections,
+  };
+
+  it("applies the Moon's lower-limb semidiameter and lunar parallax", () => {
+    const result = reduceCelestialSight({ ...base, bodyKind: "moon", limb: "lower" });
+    expect(result.semidiameterCorrection).toBeCloseTo(0.266, 8);
+    expect(result.parallaxCorrection).toBeCloseTo(0.001, 8);
+    expect(result.totalAltitudeCorrection).toBeCloseTo(0.257, 8);
+  });
+
+  it("reverses the Moon's semidiameter for upper limb and omits it for centre", () => {
+    const lower = reduceCelestialSight({ ...base, bodyKind: "moon", limb: "lower" });
+    const upper = reduceCelestialSight({ ...base, bodyKind: "moon", limb: "upper" });
+    const centre = reduceCelestialSight({ ...base, bodyKind: "moon", limb: "centre" });
+    expect(lower.observedAltitude - upper.observedAltitude).toBeCloseTo(0.532, 8);
+    expect(centre.semidiameterCorrection).toBe(0);
+  });
+
+  it("uses centre-of-light corrections for planets without a limb semidiameter", () => {
+    const result = reduceCelestialSight({ ...base, bodyKind: "planet", limb: "lower" });
+    expect(result.semidiameterCorrection).toBe(0);
+    expect(result.refractionCorrection).toBe(corrections.refraction);
+    expect(result.parallaxCorrection).toBe(corrections.parallax);
+  });
+
+  it("uses zero stellar semidiameter and parallax while retaining refraction", () => {
+    const result = reduceCelestialSight({
+      ...base,
+      bodyKind: "star",
+      altitudeCorrections: { refraction: -0.02, semidiameter: 0, parallax: 0, sum: -0.02 },
+    });
+    expect(result.semidiameterCorrection).toBe(0);
+    expect(result.parallaxCorrection).toBe(0);
+    expect(result.totalAltitudeCorrection).toBe(-0.02);
+  });
+
+  it("rejects corrections explicitly marked unavailable", () => {
+    expect(() => reduceCelestialSight({
+      ...base,
+      bodyKind: "planet",
+      altitudeCorrections: { ...corrections, isCorrected: false },
+    })).toThrow(/corrections are not available/i);
+  });
+
+  it("keeps the existing Sun wrapper numerically identical to the generic reducer", () => {
+    const input = { ...base, limb: "lower" as const };
+    expect(reduceSunSight(input)).toEqual(reduceCelestialSight({ ...input, bodyKind: "sun" }));
   });
 });
