@@ -7,6 +7,17 @@ export const languageOptions: { value: Language; label: string }[] = [
 ];
 const translations: Record<Exclude<Language, "en">, Record<string, string>> = {
   "pt": {
+    "Celestial sight": "Observação astronómica",
+    "Celestial body": "Astro",
+    "Sun": "Sol",
+    "Moon": "Lua",
+    "Planets": "Planetas",
+    "Navigation stars": "Estrelas de navegação",
+    "Choose an object returned by USNO for this date, time and position.": "Escolha um astro disponibilizado pelo USNO para esta data, hora e posição.",
+    "Retrieve celestial data to load available objects.": "Obtenha os dados astronómicos para carregar os astros disponíveis.",
+    "Retrieve celestial data": "Obter dados astronómicos",
+    "Celestial body parameters": "Parâmetros do astro",
+    "Semidiameter correction": "Correção do semidiâmetro",
     "LOCAL WORKSPACE": "ESPAÇO LOCAL",
     "CELESTIAL NAVIGATION": "NAVEGAÇÃO ASTRONÓMICA",
     "SETTINGS": "DEFINIÇÕES",
@@ -131,6 +142,17 @@ const translations: Record<Exclude<Language, "en">, Record<string, string>> = {
     "REFERENCE BASEMAP · NOT A NAUTICAL CHART": "MAPA DE REFERÊNCIA · NÃO É UMA CARTA NÁUTICA"
   },
   "es": {
+    "Celestial sight": "Observación astronómica",
+    "Celestial body": "Astro",
+    "Sun": "Sol",
+    "Moon": "Luna",
+    "Planets": "Planetas",
+    "Navigation stars": "Estrellas de navegación",
+    "Choose an object returned by USNO for this date, time and position.": "Elige un astro proporcionado por USNO para esta fecha, hora y posición.",
+    "Retrieve celestial data to load available objects.": "Obtén los datos astronómicos para cargar los astros disponibles.",
+    "Retrieve celestial data": "Obtener datos astronómicos",
+    "Celestial body parameters": "Parámetros del astro",
+    "Semidiameter correction": "Corrección del semidiámetro",
     "LOCAL WORKSPACE": "ESPACIO LOCAL",
     "CELESTIAL NAVIGATION": "NAVEGACIÓN ASTRONÓMICA",
     "SETTINGS": "AJUSTES",
