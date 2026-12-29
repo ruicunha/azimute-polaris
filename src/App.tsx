@@ -12,6 +12,10 @@ import { SightMap } from "./components/navigation/SightMap";
 import type { SightMapEntry } from "./components/navigation/SightMap";
 import { formatCoordinate, parseAngle, parseCoordinate } from "./services/navigation/coordinates";
 import type { CoordinateFormat } from "./services/navigation/coordinates";
+import { languageOptions, readLanguagePreference, translate, writeLanguagePreference } from "./services/i18n";
+import type { Language } from "./services/i18n";
+
+const t = translate;
 
 interface SightDraft {
   date: string; timeUt1: string; latitude: string; longitude: string;
@@ -69,10 +73,12 @@ export default function App() {
     } catch { return { ...defaultCoordinateSettings }; }
   });
   const [copyFeedback, setCopyFeedback] = useState<string | null>(null);
+  const [language, setLanguage] = useState<Language>(() => readLanguagePreference(localStorage));
 
   useEffect(() => { localStorage.setItem("azimute-polaris:sight-draft", JSON.stringify(draft)); }, [draft]);
   useEffect(() => { localStorage.setItem("azimute-polaris:sights", JSON.stringify(sights)); }, [sights]);
   useEffect(() => { localStorage.setItem("azimute-polaris:coordinate-settings", JSON.stringify(coordinateSettings)); }, [coordinateSettings]);
+  useEffect(() => { writeLanguagePreference(language, localStorage); document.documentElement.lang = language === "pt" ? "pt-PT" : language; }, [language]);
 
   const parsedPosition = useMemo(() => {
     try { return { latitude: parseCoordinate(draft.latitude, "latitude"), longitude: parseCoordinate(draft.longitude, "longitude") }; }
@@ -81,7 +87,7 @@ export default function App() {
   const position = parsedPosition ?? { latitude: 38.7223, longitude: -9.1393 };
   const positionLabel = useMemo(() => parsedPosition
     ? formatCoordinate(position.latitude, "latitude", coordinateSettings.displayFormat) + " · " + formatCoordinate(position.longitude, "longitude", coordinateSettings.displayFormat)
-    : "Position not set", [position, parsedPosition, coordinateSettings.displayFormat]);
+    : t("Position not set", language), [position, parsedPosition, coordinateSettings.displayFormat, language]);
 
   function update<K extends keyof SightDraft>(key: K, value: SightDraft[K]) {
     setDraft((current) => ({ ...current, [key]: value }));
@@ -102,16 +108,16 @@ export default function App() {
       const hs = parseAngle(draft.sextantAltitude);
       const ic = Number(draft.indexCorrection);
       const eye = Number(draft.eyeHeight);
-      if (![hs, ic, eye].every(Number.isFinite)) throw new Error("Hs, index correction and height of eye must be valid numbers.");
+      if (![hs, ic, eye].every(Number.isFinite)) throw new Error(t("Hs, index correction and height of eye must be valid numbers.", language));
       return { result: reduceSunSight({
         sextantAltitude: hs, indexCorrection: ic, heightOfEyeMetres: eye, limb: draft.limb,
         computedAltitude: currentSun.computedAltitude, azimuth: currentSun.azimuth,
         altitudeCorrections: currentSun.altitudeCorrections,
       }), error: null };
     } catch (cause) {
-      return { result: null, error: cause instanceof Error ? cause.message : "Unable to reduce this sight." };
+      return { result: null, error: cause instanceof Error ? t(cause.message, language) : t("Unable to reduce this sight.", language) };
     }
-  }, [currentSun, draft.sextantAltitude, draft.indexCorrection, draft.eyeHeight, draft.limb]);
+  }, [currentSun, draft.sextantAltitude, draft.indexCorrection, draft.eyeHeight, draft.limb, language]);
 
   const reduction = reductionState.result;
 
@@ -130,7 +136,7 @@ export default function App() {
   const plottedState = useMemo(() => {
     if (sights.length < 2) return {
       entries: sights,
-      fixResult: { status: "insufficient-lines", message: "Add at least two sights to calculate a fix." } as PositionFixResult,
+      fixResult: { status: "insufficient-lines", message: t("Add at least two sights to calculate a fix.", language) } as PositionFixResult,
       timeTransferMessage: null as string | null,
     };
     const ordered = [...sights].sort((a, b) => a.timestamp - b.timestamp);
@@ -141,20 +147,20 @@ export default function App() {
     if (needsTransfer) {
       if (speedOverGround.trim() === "") return {
         entries: ordered,
-        fixResult: { status: "insufficient-lines", message: "Enter SOG to transfer earlier LOPs to the latest observation time." } as PositionFixResult,
-        timeTransferMessage: "Observations have different times. Enter course and speed over ground to advance the earlier LOPs.",
+        fixResult: { status: "insufficient-lines", message: t("Enter SOG to transfer earlier LOPs to the latest observation time.", language) } as PositionFixResult,
+        timeTransferMessage: t("Observations have different times. Enter course and speed over ground to advance the earlier LOPs.", language),
       };
       speed = Number(speedOverGround);
       course = courseOverGround.trim() === "" ? 0 : Number(courseOverGround);
       if (!Number.isFinite(speed) || speed < 0 || !Number.isFinite(course) || course < 0 || course >= 360) return {
         entries: ordered,
-        fixResult: { status: "insufficient-lines", message: "Enter valid COG (0°–less than 360°) and non-negative SOG." } as PositionFixResult,
-        timeTransferMessage: "Check the course and speed over ground values.",
+        fixResult: { status: "insufficient-lines", message: t("Enter valid COG (0°–less than 360°) and non-negative SOG.", language) } as PositionFixResult,
+        timeTransferMessage: t("Check the course and speed over ground values.", language),
       };
       if (speed > 0 && courseOverGround.trim() === "") return {
         entries: ordered,
-        fixResult: { status: "insufficient-lines", message: "COG is required when SOG is greater than zero." } as PositionFixResult,
-        timeTransferMessage: "Enter course over ground as well as speed.",
+        fixResult: { status: "insufficient-lines", message: t("COG is required when SOG is greater than zero.", language) } as PositionFixResult,
+        timeTransferMessage: t("Enter course over ground as well as speed.", language),
       };
     }
     const transferred = ordered.map((sight) => {
@@ -173,10 +179,10 @@ export default function App() {
       entries: transferred,
       fixResult,
       timeTransferMessage: needsTransfer
-        ? "Earlier LOPs advanced to the latest sight time using the entered COG/SOG."
-        : "All observations share the same UT1 epoch; no time transfer was required.",
+        ? t("Earlier LOPs advanced to the latest sight time using the entered COG/SOG.", language)
+        : t("All observations share the same UT1 epoch; no time transfer was required.", language),
     };
-  }, [sights, courseOverGround, speedOverGround]);
+  }, [sights, courseOverGround, speedOverGround, language]);
 
   const mapSights = useMemo<SightMapEntry[]>(() => {
     if (plottedState.entries.length) return plottedState.entries.map((sight) => ({
@@ -239,129 +245,130 @@ export default function App() {
   return (
     <main className="app-shell">
       <header className="topbar">
-        <a className="brand" href="./" aria-label="Azimute Polaris home"><span className="brand-mark">✳</span><span><strong>AZIMUTE</strong><em>POLARIS</em></span></a>
-        <div className="topbar-right"><span className="connection-indicator"><i /> LOCAL WORKSPACE</span><span className="product-label">CELESTIAL NAVIGATION</span>
-          <details className="settings-menu"><summary>SETTINGS</summary><div className="settings-popover">
-            <label>Coordinate display<select value={coordinateSettings.displayFormat} onChange={(event) => setCoordinateSettings((current) => ({ ...current, displayFormat: event.target.value as CoordinateFormat }))}><option value="dd">Decimal degrees (DD)</option><option value="dmm">Degrees &amp; decimal minutes (DMM)</option><option value="dms">Degrees, minutes &amp; seconds (DMS)</option></select></label>
-            <label>Coordinate copy<select value={coordinateSettings.copyFormat} onChange={(event) => setCoordinateSettings((current) => ({ ...current, copyFormat: event.target.value as CoordinateFormat }))}><option value="dd">Decimal degrees (DD)</option><option value="dmm">Degrees &amp; decimal minutes (DMM)</option><option value="dms">Degrees, minutes &amp; seconds (DMS)</option></select></label>
+        <a className="brand" href="./" aria-label={t("Azimute Polaris home", language)}><span className="brand-mark">✳</span><span><strong>AZIMUTE</strong><em>POLARIS</em></span></a>
+        <div className="topbar-right"><span className="connection-indicator"><i />{t("LOCAL WORKSPACE", language)}</span><span className="product-label">{t("CELESTIAL NAVIGATION", language)}</span>
+          <details className="settings-menu"><summary>{t("SETTINGS", language)}</summary><div className="settings-popover">
+            <label>{t("Language", language)}<select value={language} onChange={(event) => setLanguage(event.target.value as Language)}>{languageOptions.map((option) => <option key={option.value} value={option.value}>{option.label}</option>)}</select></label>
+            <label>{t("Coordinate display", language)}<select value={coordinateSettings.displayFormat} onChange={(event) => setCoordinateSettings((current) => ({ ...current, displayFormat: event.target.value as CoordinateFormat }))}><option value="dd">{t("Decimal degrees (DD)", language)}</option><option value="dmm">{t("Degrees &amp; decimal minutes (DMM)", language)}</option><option value="dms">{t("Degrees, minutes &amp; seconds (DMS)", language)}</option></select></label>
+            <label>{t("Coordinate copy", language)}<select value={coordinateSettings.copyFormat} onChange={(event) => setCoordinateSettings((current) => ({ ...current, copyFormat: event.target.value as CoordinateFormat }))}><option value="dd">{t("Decimal degrees (DD)", language)}</option><option value="dmm">{t("Degrees &amp; decimal minutes (DMM)", language)}</option><option value="dms">{t("Degrees, minutes &amp; seconds (DMS)", language)}</option></select></label>
           </div></details>
         </div>
       </header>
 
       <section className="page-heading">
-        <div><p className="eyebrow">CELESTIAL NAVIGATION · SIGHT WORKSPACE</p><h1>Plot your sights.</h1><p className="lede">Reduce a sextant observation, determine the intercept and construct a geographic line of position.</p></div>
-        <div className="session-chip"><span>SESSION</span><strong>UNTITLED · LOCAL</strong></div>
+        <div><p className="eyebrow">{t("CELESTIAL NAVIGATION · SIGHT WORKSPACE", language)}</p><h1>{t("Plot your sights.", language)}</h1><p className="lede">{t("Reduce a sextant observation, determine the intercept and construct a geographic line of position.", language)}</p></div>
+        <div className="session-chip"><span>{t("SESSION", language)}</span><strong>{t("UNTITLED · LOCAL", language)}</strong></div>
       </section>
 
       <section className="workspace">
         <form className="panel observation-panel" onSubmit={handleSubmit}>
-          <div className="panel-heading"><div><p className="eyebrow">01 / OBSERVATION</p><h2>Sun sight</h2></div><span className="step-number">Hs</span></div>
+          <div className="panel-heading"><div><p className="eyebrow">{t("01 / OBSERVATION", language)}</p><h2>{t("Sun sight", language)}</h2></div><span className="step-number">Hs</span></div>
           <div className="field-section">
-            <h3>Time &amp; assumed position</h3>
-            <label>Date<input type="date" value={draft.date} onChange={(e) => update("date", e.target.value)} required /></label>
-            <label>Observation time <span className="field-unit">UT1</span><input type="time" step="1" value={draft.timeUt1} onChange={(e) => update("timeUt1", e.target.value)} required /><small>USNO expects UT1. UTC conversion is not yet applied.</small></label>
+            <h3>{t("Time &amp; assumed position", language)}</h3>
+            <label>{t("Date", language)}<input type="date" value={draft.date} onChange={(e) => update("date", e.target.value)} required /></label>
+            <label>{t("Observation time", language)}<span className="field-unit">UT1</span><input type="time" step="1" value={draft.timeUt1} onChange={(e) => update("timeUt1", e.target.value)} required /><small>{t("USNO expects UT1. UTC conversion is not yet applied.", language)}</small></label>
             <div className="coordinate-grid">
-              <label>Latitude <span className="field-unit">N +</span><input type="text" inputMode="text" placeholder="38° 43.338′ N" value={draft.latitude} onChange={(e) => update("latitude", e.target.value)} required /></label>
-              <label>Longitude <span className="field-unit">E +</span><input type="text" inputMode="text" placeholder="9° 08.358′ W" value={draft.longitude} onChange={(e) => update("longitude", e.target.value)} required /></label>
-              <small className="coordinate-hint">Accepts decimal degrees, degrees/minutes or degrees/minutes/seconds.</small>
+              <label>{t("Latitude", language)}<span className="field-unit">N +</span><input type="text" inputMode="text" placeholder="38° 43.338′ N" value={draft.latitude} onChange={(e) => update("latitude", e.target.value)} required /></label>
+              <label>{t("Longitude", language)}<span className="field-unit">E +</span><input type="text" inputMode="text" placeholder="9° 08.358′ W" value={draft.longitude} onChange={(e) => update("longitude", e.target.value)} required /></label>
+              <small className="coordinate-hint">{t("Accepts decimal degrees, degrees/minutes or degrees/minutes/seconds.", language)}</small>
             </div>
           </div>
           <div className="field-section">
-            <h3>Sextant observation</h3>
-            <label>Sextant altitude <span className="field-unit">Hs · °</span><input type="text" inputMode="text" placeholder="42° 22.902′ or 42° 22′ 54.1″" value={draft.sextantAltitude} onChange={(e) => update("sextantAltitude", e.target.value)} required /></label>
+            <h3>{t("Sextant observation", language)}</h3>
+            <label>{t("Sextant altitude", language)}<span className="field-unit">Hs · °</span><input type="text" inputMode="text" placeholder="42° 22.902′ or 42° 22′ 54.1″" value={draft.sextantAltitude} onChange={(e) => update("sextantAltitude", e.target.value)} required /></label>
             <div className="coordinate-grid">
-              <label>Index correction <span className="field-unit">signed · °</span><input type="number" step="0.0001" value={draft.indexCorrection} onChange={(e) => update("indexCorrection", e.target.value)} required /><small>Positive values are added to Hs.</small></label>
-              <label>Height of eye <span className="field-unit">metres</span><input type="number" step="0.1" min="0" value={draft.eyeHeight} onChange={(e) => update("eyeHeight", e.target.value)} required /></label>
+              <label>{t("Index correction", language)}<span className="field-unit">signed · °</span><input type="number" step="0.0001" value={draft.indexCorrection} onChange={(e) => update("indexCorrection", e.target.value)} required /><small>{t("Positive values are added to Hs.", language)}</small></label>
+              <label>{t("Height of eye", language)}<span className="field-unit">{t("metres", language)}</span><input type="number" step="0.1" min="0" value={draft.eyeHeight} onChange={(e) => update("eyeHeight", e.target.value)} required /></label>
             </div>
-            <label>Observed limb<select value={draft.limb} onChange={(e) => update("limb", e.target.value as SunLimb)}><option value="lower">Lower limb</option><option value="upper">Upper limb</option><option value="centre">Centre</option></select></label>
+            <label>{t("Observed limb", language)}<select value={draft.limb} onChange={(e) => update("limb", e.target.value as SunLimb)}><option value="lower">{t("Lower limb", language)}</option><option value="upper">{t("Upper limb", language)}</option><option value="centre">{t("Centre", language)}</option></select></label>
           </div>
-          <button className="primary-button" type="submit" disabled={loading}>{loading ? "Retrieving ephemeris…" : "Reduce Sun sight"} <span aria-hidden="true">↗</span></button>
-          <button className="secondary-button" type="button" onClick={addCurrentSight} disabled={!reduction || !plotGeometry}>Add sight to fix <span aria-hidden="true">＋</span></button>
-          <p className="form-note">Provider: U.S. Naval Observatory · Public API</p>
-          {error && <div className="error-state form-error" role="alert"><strong>Calculation request failed</strong><span>{error}</span><small>If this is a browser CORS error, the provider can be moved behind a backend without changing the sight workspace.</small></div>}
+          <button className="primary-button" type="submit" disabled={loading}>{loading ? t("Retrieving ephemeris…", language) : t("Reduce Sun sight", language)} <span aria-hidden="true">↗</span></button>
+          <button className="secondary-button" type="button" onClick={addCurrentSight} disabled={!reduction || !plotGeometry}>{t("Add sight to fix", language)}<span aria-hidden="true">＋</span></button>
+          <p className="form-note">{t("Provider: U.S. Naval Observatory · Public API", language)}</p>
+          {error && <div className="error-state form-error" role="alert"><strong>{t("Calculation request failed", language)}</strong><span>{t(error, language)}</span><small>{t("If this is a browser CORS error, the provider can be moved behind a backend without changing the sight workspace.", language)}</small></div>}
         </form>
 
         <div className="main-column">
           <section className="panel plot-panel">
-            <div className="panel-heading"><div><p className="eyebrow">02 / PLOTTING BOARD</p><h2>Azimuth &amp; LOP construction</h2></div><span className="plot-status">{fixPosition ? "FIX CALCULATED" : sights.length + " SIGHTS · " + (reduction ? "READY TO ADD" : "SESSION")}</span></div>
-            <div className="plot-meta"><span>ASSUMED POSITION</span><strong>{positionLabel}</strong><button type="button" className="coordinate-copy" onClick={() => void copyPosition(position, "assumed")} disabled={!parsedPosition || copyFeedback === "assumed"}>{copyFeedback === "assumed" ? "COPIED" : "COPY"}</button><span className="plot-meta-spacer" /><span>BEARING REFERENCE</span><strong>TRUE NORTH</strong></div>
+            <div className="panel-heading"><div><p className="eyebrow">{t("02 / PLOTTING BOARD", language)}</p><h2>{t("Azimuth &amp; LOP construction", language)}</h2></div><span className="plot-status">{fixPosition ? t("FIX CALCULATED", language) : sights.length + t(" SIGHTS · ", language) + (reduction ? t("READY TO ADD", language) : t("SESSION", language))}</span></div>
+            <div className="plot-meta"><span>{t("ASSUMED POSITION", language)}</span><strong>{positionLabel}</strong><button type="button" className="coordinate-copy" onClick={() => void copyPosition(position, "assumed")} disabled={!parsedPosition || copyFeedback === "assumed"}>{copyFeedback === "assumed" ? t("COPIED", language) : t("COPY", language)}</button><span className="plot-meta-spacer" /><span>{t("BEARING REFERENCE", language)}</span><strong>{t("TRUE NORTH", language)}</strong></div>
             <div className="fix-controls">
-              <div><label>Course over ground <span className="field-unit">COG · °T</span><input type="number" min="0" max="359.9999" step="0.1" placeholder="Required for time transfer" value={courseOverGround} onChange={(event) => setCourseOverGround(event.target.value)} /></label></div>
-              <div><label>Speed over ground <span className="field-unit">SOG · knots</span><input type="number" min="0" step="0.1" placeholder="Required for time transfer" value={speedOverGround} onChange={(event) => setSpeedOverGround(event.target.value)} /></label></div>
+              <div><label>{t("Course over ground", language)}<span className="field-unit">COG · °T</span><input type="number" min="0" max="359.9999" step="0.1" placeholder={t("Required for time transfer", language)} value={courseOverGround} onChange={(event) => setCourseOverGround(event.target.value)} /></label></div>
+              <div><label>{t("Speed over ground", language)}<span className="field-unit">SOG · knots</span><input type="number" min="0" step="0.1" placeholder={t("Required for time transfer", language)} value={speedOverGround} onChange={(event) => setSpeedOverGround(event.target.value)} /></label></div>
             </div>
-            <SightMap assumedPosition={position} sights={mapSights} fixPosition={fixPosition} />
+            <SightMap language={language} assumedPosition={position} sights={mapSights} fixPosition={fixPosition} />
             <div className="session-sights">
-              <div className="session-sights-heading"><strong>Plotting session · {sights.length} sights</strong><span>latest sight defines fix epoch</span></div>
-              {sights.length === 0 && <p className="empty-state">Reduce a sight and select “Add sight to fix” to build a multi-observation plot.</p>}
+              <div className="session-sights-heading"><strong>{t("Plotting session", language)} · {sights.length} {t("sights", language)}</strong><span>{t("latest sight defines fix epoch", language)}</span></div>
+              {sights.length === 0 && <p className="empty-state">{t("Reduce a sight and select “Add sight to fix” to build a multi-observation plot.", language)}</p>}
               {sights.map((sight, index) => <div className="session-sight" key={sight.id}>
                 <span className="session-sight-index">LOP {index + 1}</span>
                 <span className="session-sight-detail"><strong>{sight.observedAt}</strong><small>Hs {sight.hs.toFixed(4)}° · Zn {sight.azimuth.toFixed(2)}° · {sight.interceptNauticalMiles.toFixed(2)} NM {sight.direction.toUpperCase()}</small></span>
-                <button type="button" className="remove-sight" onClick={() => removeSight(sight.id)} aria-label={"Remove sight " + (index + 1)}>×</button>
+                <button type="button" className="remove-sight" onClick={() => removeSight(sight.id)} aria-label={t("Remove sight ", language) + (index + 1)}>×</button>
               </div>)}
             </div>
-            <div className="plot-legend"><span><i className="legend-ap" /> Assumed position</span><span><i className="legend-az" /> Azimuths</span><span><i className="legend-lop" /> LOPs</span><span><i className="legend-fix" /> Estimated fix</span></div>
-            <div className="construction-note"><span className="note-icon">i</span><p>{plottedState.timeTransferMessage ?? (reduction ? "Add this reduced observation to the session. LOPs at different times require DR transfer before a fix can be calculated." : "Retrieve the Sun ephemeris and enter Hs to plot an observation. Add at least two sights to calculate a fix.")} The basemap is for reference only and is not an official nautical chart.</p></div>
+            <div className="plot-legend"><span><i className="legend-ap" />{t("Assumed position", language)}</span><span><i className="legend-az" />{t("Azimuths", language)}</span><span><i className="legend-lop" />{t("LOPs", language)}</span><span><i className="legend-fix" />{t("Estimated fix", language)}</span></div>
+            <div className="construction-note"><span className="note-icon">i</span><p>{plottedState.timeTransferMessage ?? (reduction ? t("Add this reduced observation to the session. LOPs at different times require DR transfer before a fix can be calculated.", language) : t("Retrieve the Sun ephemeris and enter Hs to plot an observation. Add at least two sights to calculate a fix.", language))} The basemap is for reference only and is not an official nautical chart.</p></div>
             {fixPosition && plottedState.fixResult.status === "solved" && <div className="geographic-results fix-results">
-              <div><span>ESTIMATED POSITION · {plottedState.fixResult.fix.observationCount} LOPS</span><strong>{formatCoordinate(fixPosition.latitude, "latitude", coordinateSettings.displayFormat)} · {formatCoordinate(fixPosition.longitude, "longitude", coordinateSettings.displayFormat)}</strong><button type="button" className="coordinate-copy" onClick={() => void copyPosition(fixPosition, "fix")} disabled={copyFeedback === "fix"}>{copyFeedback === "fix" ? "COPIED" : "COPY FIX"}</button></div>
-              <div><span>RMS RESIDUAL</span><strong>{plottedState.fixResult.fix.rmsResidualNauticalMiles.toFixed(3)} NM</strong></div>
-              <div><span>MAX RESIDUAL</span><strong>{plottedState.fixResult.fix.maxResidualNauticalMiles.toFixed(3)} NM</strong></div>
+              <div><span>ESTIMATED POSITION · {plottedState.fixResult.fix.observationCount} LOPS</span><strong>{formatCoordinate(fixPosition.latitude, "latitude", coordinateSettings.displayFormat)} · {formatCoordinate(fixPosition.longitude, "longitude", coordinateSettings.displayFormat)}</strong><button type="button" className="coordinate-copy" onClick={() => void copyPosition(fixPosition, "fix")} disabled={copyFeedback === "fix"}>{copyFeedback === "fix" ? t("COPIED", language) : t("COPY FIX", language)}</button></div>
+              <div><span>{t("RMS RESIDUAL", language)}</span><strong>{plottedState.fixResult.fix.rmsResidualNauticalMiles.toFixed(3)} NM</strong></div>
+              <div><span>{t("MAX RESIDUAL", language)}</span><strong>{plottedState.fixResult.fix.maxResidualNauticalMiles.toFixed(3)} NM</strong></div>
             </div>}
-            {sights.length >= 2 && plottedState.fixResult.status !== "solved" && <div className="fix-warning" role="status">{plottedState.fixResult.message}</div>}
+            {sights.length >= 2 && plottedState.fixResult.status !== "solved" && <div className="fix-warning" role="status">{t(plottedState.fixResult.message, language)}</div>}
           </section>
 
           <section className="panel data-panel" aria-live="polite">
-            <div className="panel-heading"><div><p className="eyebrow">03 / ASTRONOMICAL DATA</p><h2>Sun parameters</h2></div><span className="sun-symbol">☼</span></div>
-            {loading && <p className="empty-state">Requesting USNO celestial-navigation data…</p>}
-            {!loading && !currentSun && <p className="empty-state">No ephemeris loaded for the current date, time and assumed position.</p>}
+            <div className="panel-heading"><div><p className="eyebrow">{t("03 / ASTRONOMICAL DATA", language)}</p><h2>{t("Sun parameters", language)}</h2></div><span className="sun-symbol">☼</span></div>
+            {loading && <p className="empty-state">{t("Requesting USNO celestial-navigation data…", language)}</p>}
+            {!loading && !currentSun && <p className="empty-state">{t("No ephemeris loaded for the current date, time and assumed position.", language)}</p>}
             {currentSun && <>
               <div className="data-grid">
-                <DataValue label="Greenwich hour angle · GHA" value={formatAngle(currentSun.gha)} />
-                <DataValue label="Declination · Dec" value={formatAngle(currentSun.declination)} />
-                <DataValue label="Computed altitude · Hc" value={formatAngle(currentSun!.computedAltitude)} />
-                <DataValue label="True azimuth · Zn" value={formatAngle(currentSun.azimuth)} />
+                <DataValue label={t("Greenwich hour angle · GHA", language)} value={formatAngle(currentSun.gha)} />
+                <DataValue label={t("Declination · Dec", language)} value={formatAngle(currentSun.declination)} />
+                <DataValue label={t("Computed altitude · Hc", language)} value={formatAngle(currentSun!.computedAltitude)} />
+                <DataValue label={t("True azimuth · Zn", language)} value={formatAngle(currentSun.azimuth)} />
               </div>
-              <div className="corrections"><div className="correction-heading"><h3>USNO altitude corrections · degrees</h3><span>LOWER LIMB BASIS</span></div>
-                <DataRow label="Refraction" value={formatAngle(currentSun.altitudeCorrections.refraction)} />
-                <DataRow label="Semidiameter" value={formatAngle(currentSun.altitudeCorrections.semidiameter)} />
-                <DataRow label="Parallax in altitude" value={formatAngle(currentSun.altitudeCorrections.parallax)} />
-                <DataRow label="USNO sum (lower limb)" value={formatAngle(currentSun.altitudeCorrections.sum)} />
+              <div className="corrections"><div className="correction-heading"><h3>{t("USNO altitude corrections · degrees", language)}</h3><span>{t("LOWER LIMB BASIS", language)}</span></div>
+                <DataRow label={t("Refraction", language)} value={formatAngle(currentSun.altitudeCorrections.refraction)} />
+                <DataRow label={t("Semidiameter", language)} value={formatAngle(currentSun.altitudeCorrections.semidiameter)} />
+                <DataRow label={t("Parallax in altitude", language)} value={formatAngle(currentSun.altitudeCorrections.parallax)} />
+                <DataRow label={t("USNO sum (lower limb)", language)} value={formatAngle(currentSun.altitudeCorrections.sum)} />
               </div>
-              <p className="source-note">Source: USNO Celestial Navigation API · Time interpreted as UT1 · sea-level standard-refraction assumptions.</p>
+              <p className="source-note">{t("Source: USNO Celestial Navigation API · Time interpreted as UT1 · sea-level standard-refraction assumptions.", language)}</p>
             </>}
           </section>
 
           <section className="panel reduction-panel">
-            <div className="panel-heading"><div><p className="eyebrow">04 / SIGHT REDUCTION</p><h2>Observed altitude &amp; intercept</h2></div><span className="step-number">Ho</span></div>
-            {!currentSun && <p className="empty-state">Retrieve astronomical data to calculate the sight reduction.</p>}
-            {currentSun && !reduction && <p className="empty-state">{reductionState.error ?? "Enter a sextant altitude to calculate Ho and the intercept."}</p>}
+            <div className="panel-heading"><div><p className="eyebrow">{t("04 / SIGHT REDUCTION", language)}</p><h2>{t("Observed altitude &amp; intercept", language)}</h2></div><span className="step-number">Ho</span></div>
+            {!currentSun && <p className="empty-state">{t("Retrieve astronomical data to calculate the sight reduction.", language)}</p>}
+            {currentSun && !reduction && <p className="empty-state">{t(reductionState.error ?? "Enter a sextant altitude to calculate Ho and the intercept.", language)}</p>}
             {reduction && <>
               <div className="reduction-equation">
                 <div><span>Hs</span><strong>{formatAngle(parseAngle(draft.sextantAltitude))}</strong></div><b>+</b>
-                <div><span>Index correction</span><strong>{formatAngle(Number(draft.indexCorrection))}</strong></div><b>+</b>
+                <div><span>{t("Index correction", language)}</span><strong>{formatAngle(Number(draft.indexCorrection))}</strong></div><b>+</b>
                 <div><span>Dip</span><strong>{formatAngle(reduction.dipCorrection)}</strong></div><b>+</b>
-                <div><span>USNO altitude corrections</span><strong>{formatAngle(reduction.totalAltitudeCorrection)}</strong></div>
-                <b>=</b><div className="equation-total"><span>Observed altitude · Ho</span><strong>{formatAngle(reduction.observedAltitude)}</strong></div>
+                <div><span>{t("USNO altitude corrections", language)}</span><strong>{formatAngle(reduction.totalAltitudeCorrection)}</strong></div>
+                <b>=</b><div className="equation-total"><span>{t("Observed altitude · Ho", language)}</span><strong>{formatAngle(reduction.observedAltitude)}</strong></div>
               </div>
               <div className="intercept-summary">
-                <div><span>INTERCEPT</span><strong>{reduction.interceptNauticalMiles.toFixed(2)} NM</strong></div>
-                <div><span>DIRECTION</span><strong className={reduction.direction}>{reduction.direction.toUpperCase()}</strong></div>
+                <div><span>{t("INTERCEPT", language)}</span><strong>{reduction.interceptNauticalMiles.toFixed(2)} NM</strong></div>
+                <div><span>{t("DIRECTION", language)}</span><strong className={reduction.direction}>{reduction.direction.toUpperCase()}</strong></div>
                 <div><span>Ho − Hc</span><strong>{reduction.interceptMinutes >= 0 ? "+" : ""}{reduction.interceptMinutes.toFixed(2)}′</strong></div>
               </div>
               <div className="corrections">
-                <DataRow label="Apparent altitude · Ha" value={formatAngle(reduction.apparentAltitude)} />
-                <DataRow label="Dip (height of eye)" value={formatAngle(reduction.dipCorrection)} />
-                <DataRow label="Refraction" value={formatAngle(reduction.refractionCorrection)} />
-                <DataRow label={"Semidiameter · " + draft.limb + " limb"} value={formatAngle(reduction.semidiameterCorrection)} />
-                <DataRow label="Parallax in altitude" value={formatAngle(reduction.parallaxCorrection)} />
-                <DataRow label="Observed altitude · Ho" value={formatAngle(reduction.observedAltitude)} />
-                <DataRow label="Computed altitude · Hc" value={formatAngle(currentSun!.computedAltitude)} />
+                <DataRow label={t("Apparent altitude · Ha", language)} value={formatAngle(reduction.apparentAltitude)} />
+                <DataRow label={t("Dip (height of eye)", language)} value={formatAngle(reduction.dipCorrection)} />
+                <DataRow label={t("Refraction", language)} value={formatAngle(reduction.refractionCorrection)} />
+                <DataRow label={t("Semidiameter · ", language) + draft.limb + t(" limb", language)} value={formatAngle(reduction.semidiameterCorrection)} />
+                <DataRow label={t("Parallax in altitude", language)} value={formatAngle(reduction.parallaxCorrection)} />
+                <DataRow label={t("Observed altitude · Ho", language)} value={formatAngle(reduction.observedAltitude)} />
+                <DataRow label={t("Computed altitude · Hc", language)} value={formatAngle(currentSun!.computedAltitude)} />
               </div>
-              <p className="source-note">Convention: positive Ho − Hc = Toward; negative = Away. One arcminute of altitude equals one nautical mile of intercept.</p>
+              <p className="source-note">{t("Convention: positive Ho − Hc = Toward; negative = Away. One arcminute of altitude equals one nautical mile of intercept.", language)}</p>
             </>}
           </section>
         </div>
       </section>
-      <footer><span>AZIMUTE POLARIS</span><span>EARLY DEVELOPMENT · NOT FOR NAVIGATIONAL USE</span></footer>
+      <footer><span>AZIMUTE POLARIS</span><span>{t("EARLY DEVELOPMENT · NOT FOR NAVIGATIONAL USE", language)}</span></footer>
     </main>
   );
 }
