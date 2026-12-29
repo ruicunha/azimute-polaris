@@ -577,10 +577,6 @@ const additionalTranslations: Record<Exclude<Language, "en">, Record<string, str
     "Use": "Usar",
     "Geometric suitability is not a visibility prediction. Actual visibility depends on daylight, weather, the visible horizon and local obstructions. Azimuth separation is a planning aid, not a guarantee of fix accuracy.": "La idoneidad geométrica no predice la visibilidad. La visibilidad real depende de la luz diurna, el tiempo, el horizonte visible y los obstáculos locales. La separación de azimuts ayuda a planificar, pero no garantiza la precisión de la posición.",
     "Time is interpreted as UT1; no automatic UTC conversion is applied. Altitude limits are applied locally to provider-returned computed altitude (Hc).": "La hora se interpreta como UT1; no se aplica conversión automática desde UTC. Los límites de altura se aplican localmente a la altura calculada (Hc) devuelta por el proveedor.",
-    "Navigational star": "Estrella de navegación",
-    "Planet": "Planeta",
-    "Sun": "Sol",
-    "Moon": "Luna",
   }
 };
 export const translationKeys = [...new Set([...Object.keys(translations.pt), ...Object.keys(additionalTranslations.pt)])];
