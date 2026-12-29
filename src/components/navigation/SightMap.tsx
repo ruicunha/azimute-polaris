@@ -40,20 +40,11 @@ interface SightMapProps {
 type OverlayProperties = { kind: "assumed-position" | "azimuth" | "determinative-point" | "line-of-position" | "fix"; label: string; color?: string; visible?: boolean };
 type OverlayState = { assumedPosition: GeographicPoint; sights: SightMapEntry[]; fixPosition: GeographicPoint | null };
 
-const tileTemplate = import.meta.env.VITE_MAP_TILE_URL || "https://tile.openstreetmap.org/{z}/{x}/{y}.png";
-const mapStyle = {
-  version: 8 as const,
-  sources: {
-    "openstreetmap-raster": {
-      type: "raster" as const,
-      tiles: [tileTemplate],
-      tileSize: 256,
-      attribution: '<a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer">© OpenStreetMap contributors</a>',
-      maxzoom: 19,
-    },
-  },
-  layers: [{ id: "openstreetmap-raster", type: "raster" as const, source: "openstreetmap-raster" }],
-};
+// Open Waters Seascape provides a complete MapLibre style with bathymetry,
+ // depth contours, soundings and drying areas. Its style also includes the
+ // underlying land/base map; we no longer use OSM's public raster tile server.
+const mapStyle = "https://tiles.openwaters.io/seascape/style.json?unit=m";
+const openStreetMapAttribution = '<a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer">© OpenStreetMap contributors</a>';
 
 function lineGeometry(points: GeographicPoint[]): Geometry {
   return { type: "MultiLineString", coordinates: splitLineAtAntimeridian(points) };
@@ -145,7 +136,7 @@ export function SightMap({ language, assumedPosition, sights, fixPosition }: Sig
       center: [latestStateRef.current.assumedPosition.longitude, latestStateRef.current.assumedPosition.latitude],
       zoom: 7,
       maxZoom: 19,
-      attributionControl: { compact: false },
+      attributionControl: { compact: false, customAttribution: openStreetMapAttribution },
       cooperativeGestures: true,
     });
     mapRef.current = map;
@@ -220,7 +211,7 @@ export function SightMap({ language, assumedPosition, sights, fixPosition }: Sig
       <div ref={containerRef} className="sight-map" aria-label={translate("Interactive map showing multiple celestial lines of position and the estimated fix", language)} />
       {mapStatus === "loading" && <div className="map-overlay-state">{translate("Loading map tiles…", language)}</div>}
       {mapStatus === "error" && <div className="map-overlay-state map-error">{translate("Some map resources could not be loaded. Check the network connection.", language)}</div>}
-      <div className="map-disclaimer">{translate("REFERENCE BASEMAP · NOT A NAUTICAL CHART", language)}</div>
+      <div className="map-disclaimer">{translate("BATHYMETRY REFERENCE · NOT FOR NAVIGATION", language)}</div>
     </div>
   );
 }
