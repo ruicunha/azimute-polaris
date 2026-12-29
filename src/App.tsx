@@ -13,6 +13,7 @@ import type { DRTrackLeg } from "./services/navigation/dr-track";
 import type { PositionFixResult } from "./services/navigation/position-fix";
 import { SightMap } from "./components/navigation/SightMap";
 import { NauticalAlmanac } from "./components/almanac/NauticalAlmanac";
+import { StarFinder } from "./components/star-finder/StarFinder";
 import type { SightMapEntry } from "./components/navigation/SightMap";
 import { formatCoordinate, parseAngle, parseCoordinate } from "./services/navigation/coordinates";
 import type { CoordinateFormat } from "./services/navigation/coordinates";
@@ -85,7 +86,7 @@ export default function App() {
   });
   const [copyFeedback, setCopyFeedback] = useState<string | null>(null);
   const [language, setLanguage] = useState<Language>(() => readLanguagePreference(localStorage));
-  const [activeView, setActiveView] = useState<"sights" | "almanac">("sights");
+  const [activeView, setActiveView] = useState<"sights" | "almanac" | "finder">("sights");
 
   useEffect(() => { localStorage.setItem("azimute-polaris:sight-draft", JSON.stringify(draft)); }, [draft]);
   useEffect(() => { localStorage.setItem("azimute-polaris:sights", JSON.stringify(sights)); }, [sights]);
@@ -276,7 +277,7 @@ export default function App() {
     <main className="app-shell">
       <header className="topbar">
         <a className="brand" href="./" aria-label={t("Azimute Polaris home", language)}><span className="brand-mark">✳</span><span><strong>AZIMUTE</strong><em>POLARIS</em></span></a>
-        <div className="topbar-right"><nav className="view-switch" aria-label={t("Workspace", language)}><button type="button" className={activeView === "sights" ? "active" : ""} onClick={() => setActiveView("sights")}>{t("SIGHTS", language)}</button><button type="button" className={activeView === "almanac" ? "active" : ""} onClick={() => setActiveView("almanac")}>{t("ALMANAC", language)}</button></nav><span className="connection-indicator"><i />{t("LOCAL WORKSPACE", language)}</span><span className="product-label">{t("CELESTIAL NAVIGATION", language)}</span>
+        <div className="topbar-right"><nav className="view-switch" aria-label={t("Workspace", language)}><button type="button" className={activeView === "sights" ? "active" : ""} onClick={() => setActiveView("sights")}>{t("SIGHTS", language)}</button><button type="button" className={activeView === "almanac" ? "active" : ""} onClick={() => setActiveView("almanac")}>{t("ALMANAC", language)}</button><button type="button" className={activeView === "finder" ? "active" : ""} onClick={() => setActiveView("finder")}>{t("STAR FINDER", language)}</button></nav><span className="connection-indicator"><i />{t("LOCAL WORKSPACE", language)}</span><span className="product-label">{t("CELESTIAL NAVIGATION", language)}</span>
           <details className="settings-menu"><summary>{t("SETTINGS", language)}</summary><div className="settings-popover">
             <label>{t("Language", language)}<select value={language} onChange={(event) => setLanguage(event.target.value as Language)}>{languageOptions.map((option) => <option key={option.value} value={option.value}>{option.label}</option>)}</select></label>
             <label>{t("Coordinate display", language)}<select value={coordinateSettings.displayFormat} onChange={(event) => setCoordinateSettings((current) => ({ ...current, displayFormat: event.target.value as CoordinateFormat }))}><option value="dd">{t("Decimal degrees (DD)", language)}</option><option value="dmm">{t("Degrees &amp; decimal minutes (DMM)", language)}</option><option value="dms">{t("Degrees, minutes &amp; seconds (DMS)", language)}</option></select></label>
@@ -285,7 +286,7 @@ export default function App() {
         </div>
       </header>
 
-      {activeView === "almanac" ? <NauticalAlmanac language={language} /> : <>
+      {activeView === "almanac" ? <NauticalAlmanac language={language} /> : activeView === "finder" ? <StarFinder language={language} onSelect={(context) => { setDraft((current) => ({ ...current, date: context.date, timeUt1: context.timeUt1, latitude: context.latitude, longitude: context.longitude, body: context.body })); setActiveView("sights"); }} /> : <>
       <section className="page-heading">
         <div><p className="eyebrow">{t("CELESTIAL NAVIGATION · SIGHT WORKSPACE", language)}</p><h1>{t("Plot your sights.", language)}</h1><p className="lede">{t("Reduce a sextant observation, determine the intercept and construct a geographic line of position.", language)}</p></div>
         <div className="session-chip"><span>{t("SESSION", language)}</span><strong>{t("UNTITLED · LOCAL", language)}</strong></div>
