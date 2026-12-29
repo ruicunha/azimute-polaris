@@ -71,10 +71,10 @@ export function normalizeUsnoCelestialData(payload: UsnoCelnavResponse): Celesti
       computedAltitude: hc!,
       azimuth: zn!,
       altitudeCorrections: {
-        refraction: refr,
-        semidiameter: sd,
-        parallax: pa,
-        sum,
+        refraction: refr!,
+        semidiameter: sd!,
+        parallax: pa!,
+        sum: sum!,
         isCorrected: isCorrected ?? true,
       },
     });
