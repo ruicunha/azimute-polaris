@@ -196,7 +196,7 @@ export default function App() {
     const timestamp = Date.parse(draft.date + "T" + draft.timeUt1 + "Z");
     if (!Number.isFinite(timestamp)) { setError("Enter a valid observation date and UT1 time."); return; }
     const observedAt = draft.date + " " + draft.timeUt1 + " UT1";
-    if (sights.some((sight) => sight.timestamp === timestamp && sight.hs === Number(draft.sextantAltitude))) {
+    if (sights.some((sight) => sight.timestamp === timestamp && sight.hs === parseAngle(draft.sextantAltitude))) {
       setError("This observation is already in the plotting session."); return;
     }
     setSights((current) => [...current, {
@@ -334,7 +334,7 @@ export default function App() {
             {currentSun && !reduction && <p className="empty-state">{reductionState.error ?? "Enter a sextant altitude to calculate Ho and the intercept."}</p>}
             {reduction && <>
               <div className="reduction-equation">
-                <div><span>Hs</span><strong>{formatAngle(Number(draft.sextantAltitude))}</strong></div><b>+</b>
+                <div><span>Hs</span><strong>{formatAngle(parseAngle(draft.sextantAltitude))}</strong></div><b>+</b>
                 <div><span>Index correction</span><strong>{formatAngle(Number(draft.indexCorrection))}</strong></div><b>+</b>
                 <div><span>Dip</span><strong>{formatAngle(reduction.dipCorrection)}</strong></div><b>+</b>
                 <div><span>USNO altitude corrections</span><strong>{formatAngle(reduction.totalAltitudeCorrection)}</strong></div>
