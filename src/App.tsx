@@ -190,10 +190,10 @@ export default function App() {
 
   const mapSights = useMemo<SightMapEntry[]>(() => {
     if (plottedState.entries.length) return plottedState.entries.map((sight) => ({
-      id: sight.id, azimuth: sight.azimuth, bodyName: sight.body ?? "Sun", bodyKind: sight.bodyKind ?? "sun", geometry: sight.geometry,
+      id: sight.id, azimuth: sight.azimuth, bodyName: t(sight.body ?? "Sun", language), bodyKind: sight.bodyKind ?? "sun", geometry: sight.geometry,
     }));
     if (plotGeometry && reduction) return [{
-      id: "preview", azimuth: reduction.azimuth, bodyName: currentBody?.object ?? "Sun", bodyKind: currentBody?.kind ?? "sun", geometry: plotGeometry,
+      id: "preview", azimuth: reduction.azimuth, bodyName: currentBody ? (currentBody.kind === "star" ? currentBody.object : t(currentBody.object, language)) : t("Sun", language), bodyKind: currentBody?.kind ?? "sun", geometry: plotGeometry,
     }];
     return [];
   }, [plottedState.entries, plotGeometry, reduction, currentBody]);
@@ -281,7 +281,7 @@ export default function App() {
           </div>
           <div className="field-section">
             <h3>{t("Sextant observation", language)}</h3>
-            {currentBodies.length > 0 && <label>{t("Celestial body", language)}<select value={currentBody?.object ?? ""} onChange={(e) => update("body", e.target.value)}>{(["sun", "moon", "planet", "star"] as CelestialBodyKind[]).map((kind) => { const options = currentBodies.filter((body) => body.kind === kind); return options.length ? <optgroup key={kind} label={t(kind === "sun" ? "Sun" : kind === "moon" ? "Moon" : kind === "planet" ? "Planets" : "Stars", language)}>{options.map((body) => <option key={body.object} value={body.object}>{body.object}{body.navigationStarNumber ? " · #" + body.navigationStarNumber : ""}</option>)}</optgroup> : null; })}</select></label> }
+            {currentBodies.length > 0 && <label>{t("Celestial body", language)}<select value={currentBody?.object ?? ""} onChange={(e) => update("body", e.target.value)}>{(["sun", "moon", "planet", "star"] as CelestialBodyKind[]).map((kind) => { const options = currentBodies.filter((body) => body.kind === kind); return options.length ? <optgroup key={kind} label={t(kind === "sun" ? "Sun" : kind === "moon" ? "Moon" : kind === "planet" ? "Planets" : "Stars", language)}>{options.map((body) => <option key={body.object} value={body.object}>{body.kind === "star" ? body.object : t(body.object, language)}{body.navigationStarNumber ? " · #" + body.navigationStarNumber : ""}</option>)}</optgroup> : null; })}</select></label> }
             <label>{t("Sextant altitude", language)}<span className="field-unit">Hs · °</span><input type="text" inputMode="text" placeholder="42° 22.902′ or 42° 22′ 54.1″" value={draft.sextantAltitude} onChange={(e) => update("sextantAltitude", e.target.value)} required /></label>
             <div className="coordinate-grid">
               <label>{t("Index correction", language)}<span className="field-unit">signed · °</span><input type="number" step="0.0001" value={draft.indexCorrection} onChange={(e) => update("indexCorrection", e.target.value)} required /><small>{t("Positive values are added to Hs.", language)}</small></label>
@@ -309,7 +309,7 @@ export default function App() {
               {sights.length === 0 && <p className="empty-state">{t("Reduce a sight and select “Add sight to fix” to build a multi-observation plot.", language)}</p>}
               {sights.map((sight, index) => <div className="session-sight" key={sight.id}>
                 <span className="session-sight-index">LOP {index + 1}</span>
-                <span className="session-sight-detail"><strong>{sight.body ?? "Sun"} · {sight.observedAt}</strong><small>Hs {sight.hs.toFixed(4)}° · Zn {sight.azimuth.toFixed(2)}° · {sight.interceptNauticalMiles.toFixed(2)} NM {sight.direction.toUpperCase()}</small></span>
+                <span className="session-sight-detail"><strong>{t(sight.body ?? "Sun", language)} · {sight.observedAt}</strong><small>Hs {sight.hs.toFixed(4)}° · Zn {sight.azimuth.toFixed(2)}° · {sight.interceptNauticalMiles.toFixed(2)} NM {sight.direction.toUpperCase()}</small></span>
                 <button type="button" className="remove-sight" onClick={() => removeSight(sight.id)} aria-label={t("Remove sight ", language) + (index + 1)}>×</button>
               </div>)}
             </div>
@@ -324,7 +324,7 @@ export default function App() {
           </section>
 
           <section className="panel data-panel" aria-live="polite">
-            <div className="panel-heading"><div><p className="eyebrow">{t("03 / ASTRONOMICAL DATA", language)}</p><h2>{t("Celestial body data", language)}</h2></div><span className="sun-symbol">☼</span></div>
+            <div className="panel-heading"><div><p className="eyebrow">{t("03 / ASTRONOMICAL DATA", language)}</p><h2>{t("Celestial body data", language)}{currentBody ? " · " + (currentBody.kind === "star" ? currentBody.object : t(currentBody.object, language)) : ""}</h2></div><span className="sun-symbol">☼</span></div>
             {loading && <p className="empty-state">{t("Requesting USNO celestial-navigation data…", language)}</p>}
             {!loading && !currentBody && <p className="empty-state">{t("No ephemeris loaded for the current date, time and assumed position.", language)}</p>}
             {currentBody && <>
