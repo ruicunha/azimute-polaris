@@ -58,36 +58,36 @@ def main() -> None:
     samples_per_day = 1440 // args.step_minutes
     total_samples = args.days * samples_per_day
     for sample_index in range(total_samples + 1):
-            total_minutes = sample_index * args.step_minutes
-            sample_day = start + timedelta(days=total_minutes // 1440)
-            minute_of_day = total_minutes % 1440
-            hour, minute = divmod(minute_of_day, 60)
-            second = 0
+        total_minutes = sample_index * args.step_minutes
+        sample_day = start + timedelta(days=total_minutes // 1440)
+        minute_of_day = total_minutes % 1440
+        hour, minute = divmod(minute_of_day, 60)
+        second = 0
 
-            # Construct the instant from UT1, not UTC. Skyfield derives TT from
-            # its Delta-T model; this is deliberately exposed in the output.
-            instant = timescale.ut1(
-                sample_day.year, sample_day.month, sample_day.day,
-                hour, minute, second,
-            )
-            gha_aries = float(instant.gast) * 15.0
-            time_label = (
-                f"{sample_day.isoformat()}T{hour:02d}:{minute:02d}:{second:02d} UT1"
-            )
+        # Construct the instant from UT1, not UTC. Skyfield derives TT from
+        # its Delta-T model; this is deliberately exposed in the output.
+        instant = timescale.ut1(
+            sample_day.year, sample_day.month, sample_day.day,
+            hour, minute, second,
+        )
+        gha_aries = float(instant.gast) * 15.0
+        time_label = (
+            f"{sample_day.isoformat()}T{hour:02d}:{minute:02d}:{second:02d} UT1"
+        )
 
-            for display_name, kind, target_name in BODIES:
-                apparent = earth.at(instant).observe(ephemeris[target_name]).apparent()
-                right_ascension, declination, distance = apparent.radec()
-                gha = (gha_aries - float(right_ascension.hours) * 15.0) % 360.0
-                records.append({
-                    "timeUt1": time_label,
-                    "body": display_name,
-                    "kind": kind,
-                    "ghaDeg": round(gha, 9),
-                    "declinationDeg": round(float(declination.degrees), 9),
-                    "distanceAu": round(float(distance.au), 12),
-                    "deltaTSeconds": round(float(instant.delta_t), 6),
-                })
+        for display_name, kind, target_name in BODIES:
+            apparent = earth.at(instant).observe(ephemeris[target_name]).apparent()
+            right_ascension, declination, distance = apparent.radec(epoch="date")
+            gha = (gha_aries - float(right_ascension.hours) * 15.0) % 360.0
+            records.append({
+                "timeUt1": time_label,
+                "body": display_name,
+                "kind": kind,
+                "ghaDeg": round(gha, 9),
+                "declinationDeg": round(float(declination.degrees), 9),
+                "distanceAu": round(float(distance.au), 12),
+                "deltaTSeconds": round(float(instant.delta_t), 6),
+            })
 
     payload = {
         "schemaVersion": 1,
