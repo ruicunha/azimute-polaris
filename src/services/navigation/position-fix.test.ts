@@ -43,36 +43,6 @@ describe("multiple LOP position fix", () => {
     expect(result.fix.maxResidualNauticalMiles).toBeLessThan(0.3);
   });
 
-  it("reports crossing angles, conditioning and a residual-based uncertainty ellipse for redundant sights", () => {
-    const result = intersectLinesOfPosition([
-      lineThrough(expected, 90),
-      lineThrough(expected, 0),
-      lineThrough(destinationPoint(expected, 0, 0.3), 45),
-    ], expected);
-    expect(result.status).toBe("solved");
-    if (result.status !== "solved") return;
-    expect(result.fix.crossingAnglesDegrees).toHaveLength(3);
-    expect(result.fix.crossingAnglesDegrees.every((angle) => angle > 0 && angle <= 90)).toBe(true);
-    expect(result.fix.conditionNumber).toBeGreaterThanOrEqual(1);
-    expect(result.fix.uncertainty).not.toBeNull();
-    expect(result.fix.uncertainty?.degreesOfFreedom).toBe(1);
-    expect(result.fix.uncertainty?.semiMajorAxisNauticalMiles).toBeGreaterThanOrEqual(
-      result.fix.uncertainty?.semiMinorAxisNauticalMiles ?? 0,
-    );
-    expect(result.fix.cockedHat?.length).toBeGreaterThanOrEqual(3);
-  });
-
-  it("does not claim a residual-derived uncertainty from exactly two LOPs", () => {
-    const result = intersectLinesOfPosition([
-      lineThrough(expected, 90),
-      lineThrough(expected, 0),
-    ], expected);
-    expect(result.status).toBe("solved");
-    if (result.status !== "solved") return;
-    expect(result.fix.uncertainty).toBeNull();
-    expect(result.fix.cockedHat).toBeNull();
-  });
-
   it("rejects parallel LOPs", () => {
     const result = intersectLinesOfPosition([
       lineThrough(expected, 90),

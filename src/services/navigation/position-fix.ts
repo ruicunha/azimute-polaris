@@ -23,6 +23,7 @@ export interface PositionFix {
     majorAxisBearingDegrees: number;
   } | null;
   cockedHat: GeographicPoint[] | null;
+  quality: "good" | "weak";
 }
 
 export type PositionFixResult =
@@ -258,6 +259,7 @@ export function intersectLinesOfPosition(
       conditionNumber,
       uncertainty,
       cockedHat,
+      quality: conditionNumber > 100 || Math.min(...crossingAnglesDegrees) < 10 ? "weak" : "good",
     },
   };
 }
