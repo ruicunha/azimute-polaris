@@ -87,7 +87,7 @@ export default function App() {
   const position = parsedPosition ?? { latitude: 38.7223, longitude: -9.1393 };
   const positionLabel = useMemo(() => parsedPosition
     ? formatCoordinate(position.latitude, "latitude", coordinateSettings.displayFormat) + " · " + formatCoordinate(position.longitude, "longitude", coordinateSettings.displayFormat)
-    : t("Position not set", language), [position, parsedPosition, coordinateSettings.displayFormat]);
+    : t("Position not set", language), [position, parsedPosition, coordinateSettings.displayFormat, language]);
 
   function update<K extends keyof SightDraft>(key: K, value: SightDraft[K]) {
     setDraft((current) => ({ ...current, [key]: value }));
@@ -98,7 +98,7 @@ export default function App() {
       await navigator.clipboard.writeText(text);
       setCopyFeedback(label);
       window.setTimeout(() => setCopyFeedback((current) => current === label ? null : current), 1600);
-    } catch { setError(t("Unable to copy coordinates. Check clipboard permissions in the browser.", language)); }
+    } catch { setError("Unable to copy coordinates. Check clipboard permissions in the browser."); }
   }
 
   const currentSun = sunContextKey === requestKey(draft) ? sun : null;
@@ -117,7 +117,7 @@ export default function App() {
     } catch (cause) {
       return { result: null, error: cause instanceof Error ? t(cause.message, language) : t("Unable to reduce this sight.", language) };
     }
-  }, [currentSun, draft.sextantAltitude, draft.indexCorrection, draft.eyeHeight, draft.limb]);
+  }, [currentSun, draft.sextantAltitude, draft.indexCorrection, draft.eyeHeight, draft.limb, language]);
 
   const reduction = reductionState.result;
 
@@ -182,7 +182,7 @@ export default function App() {
         ? t("Earlier LOPs advanced to the latest sight time using the entered COG/SOG.", language)
         : t("All observations share the same UT1 epoch; no time transfer was required.", language),
     };
-  }, [sights, courseOverGround, speedOverGround]);
+  }, [sights, courseOverGround, speedOverGround, language]);
 
   const mapSights = useMemo<SightMapEntry[]>(() => {
     if (plottedState.entries.length) return plottedState.entries.map((sight) => ({
@@ -200,10 +200,10 @@ export default function App() {
   function addCurrentSight() {
     if (!currentSun || !reduction || !plotGeometry) return;
     const timestamp = Date.parse(draft.date + "T" + draft.timeUt1 + "Z");
-    if (!Number.isFinite(timestamp)) { setError(t("Enter a valid observation date and UT1 time.", language)); return; }
+    if (!Number.isFinite(timestamp)) { setError("Enter a valid observation date and UT1 time."); return; }
     const observedAt = draft.date + " " + draft.timeUt1 + " UT1";
     if (sights.some((sight) => sight.timestamp === timestamp && sight.hs === parseAngle(draft.sextantAltitude))) {
-      setError(t("This observation is already in the plotting session.", language)); return;
+      setError("This observation is already in the plotting session."); return;
     }
     setSights((current) => [...current, {
       id: crypto.randomUUID(), observedAt, timestamp,
@@ -223,13 +223,13 @@ export default function App() {
     event.preventDefault(); setError(null);
     let latitude: number, longitude: number;
     try { latitude = parseCoordinate(draft.latitude, "latitude"); longitude = parseCoordinate(draft.longitude, "longitude"); }
-    catch (cause) { setError(cause instanceof Error ? t(cause.message, language) : t("Enter valid latitude and longitude coordinates.", language)); return; }
+    catch (cause) { setError(cause instanceof Error ? cause.message : "Enter valid latitude and longitude coordinates."); return; }
     let hs: number;
-    try { hs = parseAngle(draft.sextantAltitude); } catch (cause) { setError(cause instanceof Error ? t(cause.message, language) : t("Enter a valid sextant altitude.", language)); return; }
+    try { hs = parseAngle(draft.sextantAltitude); } catch (cause) { setError(cause instanceof Error ? cause.message : "Enter a valid sextant altitude."); return; }
     const ic = Number(draft.indexCorrection), eye = Number(draft.eyeHeight);
     if (draft.sextantAltitude.trim() === "" || !Number.isFinite(hs) || hs < 0 || hs > 90 ||
         !Number.isFinite(ic) || !Number.isFinite(eye) || eye < 0) {
-      setError(t("Enter a valid Hs (0°–90°), signed index correction and non-negative height of eye.", language)); return;
+      setError("Enter a valid Hs (0°–90°), signed index correction and non-negative height of eye."); return;
     }
     setLoading(true);
     try {
@@ -238,7 +238,7 @@ export default function App() {
       setSun(result); setSunContextKey(key);
     } catch (cause) {
       setSun(null); setSunContextKey(null);
-      setError(cause instanceof Error ? t(cause.message, language) : t("Unable to retrieve astronomical data.", language));
+      setError(cause instanceof Error ? cause.message : "Unable to retrieve astronomical data.");
     } finally { setLoading(false); }
   }
 
@@ -285,7 +285,7 @@ export default function App() {
           <button className="primary-button" type="submit" disabled={loading}>{loading ? t("Retrieving ephemeris…", language) : t("Reduce Sun sight", language)} <span aria-hidden="true">↗</span></button>
           <button className="secondary-button" type="button" onClick={addCurrentSight} disabled={!reduction || !plotGeometry}>{t("Add sight to fix", language)}<span aria-hidden="true">＋</span></button>
           <p className="form-note">{t("Provider: U.S. Naval Observatory · Public API", language)}</p>
-          {error && <div className="error-state form-error" role="alert"><strong>{t("Calculation request failed", language)}</strong><span>{error}</span><small>{t("If this is a browser CORS error, the provider can be moved behind a backend without changing the sight workspace.", language)}</small></div>}
+          {error && <div className="error-state form-error" role="alert"><strong>{t("Calculation request failed", language)}</strong><span>{t(error, language)}</span><small>{t("If this is a browser CORS error, the provider can be moved behind a backend without changing the sight workspace.", language)}</small></div>}
         </form>
 
         <div className="main-column">
