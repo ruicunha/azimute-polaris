@@ -306,7 +306,7 @@ export default function App() {
               <div><label>{t("Course over ground", language)}<span className="field-unit">COG · °T</span><input type="number" min="0" max="359.9999" step="0.1" placeholder={t("Required for time transfer", language)} value={courseOverGround} onChange={(event) => setCourseOverGround(event.target.value)} /></label></div>
               <div><label>{t("Speed over ground", language)}<span className="field-unit">SOG · knots</span><input type="number" min="0" step="0.1" placeholder={t("Required for time transfer", language)} value={speedOverGround} onChange={(event) => setSpeedOverGround(event.target.value)} /></label></div>
             </div>
-            <SightMap language={language} assumedPosition={position} sights={mapSights} fixPosition={fixPosition} />
+            <SightMap language={language} assumedPosition={position} sights={mapSights} fixPosition={fixPosition} fixRegion={plottedState.fixResult.status === "solved" ? plottedState.fixResult.fix.cockedHat : null} />
             <div className="session-sights">
               <div className="session-sights-heading"><strong>{t("Plotting session", language)} · {sights.length} {t("sights", language)}</strong><span>{t("latest sight defines fix epoch", language)}</span></div>
               {sights.length === 0 && <p className="empty-state">{t("Reduce a sight and select “Add sight to fix” to build a multi-observation plot.", language)}</p>}
@@ -318,11 +318,21 @@ export default function App() {
             </div>
             <div className="plot-legend"><span><i className="legend-ap" />{t("Assumed position", language)}</span><span><i className="legend-az" />{t("Azimuths", language)}</span><span><i className="legend-lop" />{t("LOPs", language)}</span><span><i className="legend-fix" />{t("Estimated fix", language)}</span></div>
             <div className="construction-note"><span className="note-icon">i</span><p>{plottedState.timeTransferMessage ?? (reduction ? t("Add this reduced observation to the session. LOPs at different times require DR transfer before a fix can be calculated.", language) : t("Retrieve celestial data and enter Hs to plot an observation. Add at least two sights to calculate a fix.", language))} The basemap is for reference only and is not an official nautical chart.</p></div>
-            {fixPosition && plottedState.fixResult.status === "solved" && <div className="geographic-results fix-results">
+            {fixPosition && plottedState.fixResult.status === "solved" && <>
+            <div className="geographic-results fix-results">
               <div><span>ESTIMATED POSITION · {plottedState.fixResult.fix.observationCount} LOPS</span><strong>{formatCoordinate(fixPosition.latitude, "latitude", coordinateSettings.displayFormat)} · {formatCoordinate(fixPosition.longitude, "longitude", coordinateSettings.displayFormat)}</strong><button type="button" className="coordinate-copy" onClick={() => void copyPosition(fixPosition, "fix")} disabled={copyFeedback === "fix"}>{copyFeedback === "fix" ? t("COPIED", language) : t("COPY FIX", language)}</button></div>
               <div><span>{t("RMS RESIDUAL", language)}</span><strong>{plottedState.fixResult.fix.rmsResidualNauticalMiles.toFixed(3)} NM</strong></div>
               <div><span>{t("MAX RESIDUAL", language)}</span><strong>{plottedState.fixResult.fix.maxResidualNauticalMiles.toFixed(3)} NM</strong></div>
-            </div>}
+              <div><span>{t("LOP CROSSING ANGLES", language)}</span><strong>{plottedState.fixResult.fix.crossingAnglesDegrees.map((angle) => angle.toFixed(1) + "°").join(" · ")}</strong></div>
+              <div><span>{t("GEOMETRY CONDITION", language)}</span><strong>{plottedState.fixResult.fix.conditionNumber.toFixed(1)} · {t(plottedState.fixResult.fix.quality === "weak" ? "WEAK GEOMETRY" : "GOOD GEOMETRY", language)}</strong></div>
+              {plottedState.fixResult.fix.uncertainty ? <>
+                <div><span>{t("1σ UNCERTAINTY · MAJOR AXIS", language)}</span><strong>{plottedState.fixResult.fix.uncertainty.semiMajorAxisNauticalMiles.toFixed(3)} NM</strong></div>
+                <div><span>{t("1σ UNCERTAINTY · MINOR AXIS", language)}</span><strong>{plottedState.fixResult.fix.uncertainty.semiMinorAxisNauticalMiles.toFixed(3)} NM</strong></div>
+                <div><span>{t("UNCERTAINTY AXIS BEARING", language)}</span><strong>{plottedState.fixResult.fix.uncertainty.majorAxisBearingDegrees.toFixed(1)}°T</strong></div>
+              </> : <div><span>{t("UNCERTAINTY", language)}</span><strong>{t("Unavailable: two LOPs provide no residual degrees of freedom.", language)}</strong></div>}
+            </div>
+              <p className={plottedState.fixResult.fix.quality === "weak" ? "fix-warning" : "quality-note"}>{plottedState.fixResult.fix.quality === "weak" ? t("Weak LOP geometry: treat this position as indicative, not a reliable fix.", language) : t("The uncertainty ellipse is a residual-based 1σ estimate, not a guaranteed confidence region.", language)}</p>
+            </>}
             {sights.length >= 2 && plottedState.fixResult.status !== "solved" && <div className="fix-warning" role="status">{t(plottedState.fixResult.message, language)}</div>}
           </section>
 
