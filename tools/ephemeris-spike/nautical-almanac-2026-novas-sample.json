@@ -1,0 +1,155 @@
+{
+  "schemaVersion": 1,
+  "title": "Nautical Almanac 2026 — independent NOVAS/DE405 sample, 1 January",
+  "source": "Erik De Man, Nautical Almanac 2026, 1st-quarter daily pages, page 1 (2026-01-01)",
+  "sourceUrl": "https://www.siranah.de/manuals/NAlm2026_1.pdf",
+  "sourceNotes": "Selected hourly GHA/Dec entries at 00, 06, 12 and 18 UT for Sun, Moon, Venus, Mars, Jupiter and Saturn. The publication states it was generated with NOVAS C3.1 (USNO) and JPL DE405, not Skyfield. The author limits use to training/exercising and gives no warranty. Printed precision: 0.1 arcminute.",
+  "timeConvention": "The source labels its tabulated time UT. For comparison with the generator's UT1 grid, the source's nautical-almanac UT is treated as UT1 at the selected integral hours. The source lists Delta-T as 69.1 seconds for January.",
+  "printedResolutionArcmin": 0.1,
+  "records": [
+    {
+      "timeUt1": "2026-01-01T00:00:00 UT1",
+      "body": "Sun",
+      "ghaArcmin": 10750.1,
+      "declinationArcmin": -1381
+    },
+    {
+      "timeUt1": "2026-01-01T06:00:00 UT1",
+      "body": "Sun",
+      "ghaArcmin": 16148.3,
+      "declinationArcmin": -1379.8
+    },
+    {
+      "timeUt1": "2026-01-01T12:00:00 UT1",
+      "body": "Sun",
+      "ghaArcmin": 21546.5,
+      "declinationArcmin": -1378.6
+    },
+    {
+      "timeUt1": "2026-01-01T18:00:00 UT1",
+      "body": "Sun",
+      "ghaArcmin": 5344.8,
+      "declinationArcmin": -1377.3
+    },
+    {
+      "timeUt1": "2026-01-01T00:00:00 UT1",
+      "body": "Moon",
+      "ghaArcmin": 2204.5,
+      "declinationArcmin": 1584.2
+    },
+    {
+      "timeUt1": "2026-01-01T06:00:00 UT1",
+      "body": "Moon",
+      "ghaArcmin": 7371.8,
+      "declinationArcmin": 1621.5
+    },
+    {
+      "timeUt1": "2026-01-01T12:00:00 UT1",
+      "body": "Moon",
+      "ghaArcmin": 12536.1,
+      "declinationArcmin": 1651.4
+    },
+    {
+      "timeUt1": "2026-01-01T18:00:00 UT1",
+      "body": "Moon",
+      "ghaArcmin": 17698.1,
+      "declinationArcmin": 1673.9
+    },
+    {
+      "timeUt1": "2026-01-01T00:00:00 UT1",
+      "body": "Venus",
+      "ghaArcmin": 10836.3,
+      "declinationArcmin": -1417.3
+    },
+    {
+      "timeUt1": "2026-01-01T06:00:00 UT1",
+      "body": "Venus",
+      "ghaArcmin": 16230.5,
+      "declinationArcmin": -1416.6
+    },
+    {
+      "timeUt1": "2026-01-01T12:00:00 UT1",
+      "body": "Venus",
+      "ghaArcmin": 24.7,
+      "declinationArcmin": -1415.7
+    },
+    {
+      "timeUt1": "2026-01-01T18:00:00 UT1",
+      "body": "Venus",
+      "ghaArcmin": 5418.9,
+      "declinationArcmin": -1414.9
+    },
+    {
+      "timeUt1": "2026-01-01T00:00:00 UT1",
+      "body": "Mars",
+      "ghaArcmin": 10607,
+      "declinationArcmin": -1423.2
+    },
+    {
+      "timeUt1": "2026-01-01T06:00:00 UT1",
+      "body": "Mars",
+      "ghaArcmin": 16009.2,
+      "declinationArcmin": -1422.2
+    },
+    {
+      "timeUt1": "2026-01-01T12:00:00 UT1",
+      "body": "Mars",
+      "ghaArcmin": 21411.5,
+      "declinationArcmin": -1421.2
+    },
+    {
+      "timeUt1": "2026-01-01T18:00:00 UT1",
+      "body": "Mars",
+      "ghaArcmin": 5213.8,
+      "declinationArcmin": -1420.1
+    },
+    {
+      "timeUt1": "2026-01-01T00:00:00 UT1",
+      "body": "Jupiter",
+      "ghaArcmin": 20852.3,
+      "declinationArcmin": 1318.7
+    },
+    {
+      "timeUt1": "2026-01-01T06:00:00 UT1",
+      "body": "Jupiter",
+      "ghaArcmin": 4669.1,
+      "declinationArcmin": 1319.1
+    },
+    {
+      "timeUt1": "2026-01-01T12:00:00 UT1",
+      "body": "Jupiter",
+      "ghaArcmin": 10086,
+      "declinationArcmin": 1319.4
+    },
+    {
+      "timeUt1": "2026-01-01T18:00:00 UT1",
+      "body": "Jupiter",
+      "ghaArcmin": 15502.9,
+      "declinationArcmin": 1319.8
+    },
+    {
+      "timeUt1": "2026-01-01T00:00:00 UT1",
+      "body": "Saturn",
+      "ghaArcmin": 6196.9,
+      "declinationArcmin": -215.8
+    },
+    {
+      "timeUt1": "2026-01-01T06:00:00 UT1",
+      "body": "Saturn",
+      "ghaArcmin": 11610.9,
+      "declinationArcmin": -215.4
+    },
+    {
+      "timeUt1": "2026-01-01T12:00:00 UT1",
+      "body": "Saturn",
+      "ghaArcmin": 17024.9,
+      "declinationArcmin": -215
+    },
+    {
+      "timeUt1": "2026-01-01T18:00:00 UT1",
+      "body": "Saturn",
+      "ghaArcmin": 838.9,
+      "declinationArcmin": -214.6
+    }
+  ]
+}
