@@ -112,6 +112,11 @@ jobs:
         run: |
           python tools/ephemeris-spike/compare_nautical_almanac.py \
             --input /tmp/ephemeris-2026-01.json
+      - name: Compare with independent NOVAS DE405 Nautical Almanac sample
+        run: |
+          python tools/ephemeris-spike/compare_nautical_almanac.py \
+            --input /tmp/ephemeris-2026-01.json \
+            --reference tools/ephemeris-spike/nautical-almanac-2026-novas-sample.json
       - name: Compare off-grid seasonal instants with USNO (informational)
         continue-on-error: true
         run: |
