@@ -113,6 +113,7 @@ jobs:
         run: |
           python tools/ephemeris-spike/compare_usno.py \
             --input /tmp/ephemeris-seasonal-2026.json \
+            --input /tmp/ephemeris-seasonal-2026-15m.json \
             --latitude 38.7223 --longitude -9.1393 \
             --instant "2026-01-15T06:30:00 UT1" \
             --instant "2026-01-15T18:30:00 UT1" \
