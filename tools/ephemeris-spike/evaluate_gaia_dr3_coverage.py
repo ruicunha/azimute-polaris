@@ -13,7 +13,7 @@ from pathlib import Path
 
 TAP_SYNC = "https://gea.esac.esa.int/tap-server/tap/sync"
 GAIA_COLUMNS = """
-g.source_id, g.ra, g.dec, g.ref_epoch, g.pmra, g.pmdec, g.parallax,
+g.ra, g.dec, g.ref_epoch, g.pmra, g.pmdec, g.parallax,
 g.radial_velocity, g.phot_g_mean_mag, g.ruwe, g.astrometric_params_solved,
 g.astrometric_excess_noise, g.astrometric_excess_noise_sig,
 g.visibility_periods_used, g.duplicated_source
