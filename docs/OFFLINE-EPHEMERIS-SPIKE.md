@@ -40,7 +40,7 @@ pip install -r tools/ephemeris-spike/requirements.txt
 python tools/ephemeris-spike/generate_sample.py --start 2026-01-01 --days 1 --step-minutes 60 --output /tmp/ephemeris-sample.json
 ```
 
-The first run downloads DE440s into the local generator cache. This is a build-time operation only; the browser application will never download the JPL kernel.
+The first run downloads DE440s into the local generator cache. This is a build-time operation only; the browser application will never download the JPL kernel. A separate `compare_usno.py` utility compares selected generated GHA/Dec samples with the public USNO API when an Internet connection is available.
 
 ### Time-scale caveat
 
@@ -57,6 +57,17 @@ The sample's `timeUt1` is a UT1 wall-clock label. It is not a UTC timestamp. Its
 - DE440s target names use planetary-system barycentres for Mars/Jupiter/Saturn where the short kernel provides barycentres. This must be included in the comparison notes.
 - No production data is committed.
 
+## Initial size experiment
+
+The GitHub Actions feasibility job generated a 31-day hourly sample for seven solar-system bodies:
+
+- 5,215 records.
+- 915,596 bytes as compact JSON.
+- 138,031 bytes after gzip compression.
+- Rough linear projection for a 2026–2050 hourly grid: approximately **40.6 MB gzip** for these seven bodies alone.
+
+This is only a sample-based estimate. It excludes navigational stars, metadata growth and any extra quantities, and it does not prove that hourly interpolation meets the accuracy target. A 10-minute grid would multiply the record count by roughly six and is unlikely to be appropriate as a uniform cadence for every body. The likely next optimisation is per-body sampling cadence plus month/year chunking, with a binary/columnar representation considered if JSON overhead proves excessive.
+
 ## Runtime interpolation primitive
 
 `src/services/astronomy/ephemeris-dataset.ts` defines a provider-neutral sample shape and an interpolation function that:
@@ -71,8 +82,8 @@ The current default maximum interpolation gap is two hours, only as a conservati
 
 ## Next experiments
 
-1. Run the generator in a clean Python environment and record the actual output size, generation time and cache requirements.
-2. Compare generated GHA/Dec at matching UT1 epochs with USNO for Sun, Moon and all five planets, including dates around GHA wrap and representative lunar motion.
+1. Extend the size experiment across representative months/seasons and record generation time/cache requirements; compare hourly, 30-minute and body-specific cadences.
+2. Run `compare_usno.py` at matching UT1 epochs for Sun, Moon and all five planets, including dates around GHA wrap and representative lunar motion; record actual deltas.
 3. Investigate Skyfield's Delta-T model for 2026–2050 and quantify its effect on GHA. Decide what offline Earth-orientation assumptions can be responsibly documented.
 4. Identify a traceable, redistributable Hipparcos-based star catalogue and map all 57 navigational stars.
 5. Derive Hc/Zn and altitude corrections from geocentric data and observer position; compare each component with USNO.
