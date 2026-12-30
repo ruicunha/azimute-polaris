@@ -17,6 +17,18 @@ On Windows PowerShell, activate with `.venv\\Scripts\\Activate.ps1`.
 
 Skyfield downloads JPL `de440s.bsp` on first run into `.cache/skyfield`. The browser application will never download this kernel. The output is a small JSON sample for inspection and validation; it is not committed as production data.
 
+To compare selected samples against USNO (requires an Internet connection and makes one API request per instant):
+
+```bash
+python tools/ephemeris-spike/compare_usno.py \\
+  --input /tmp/ephemeris-sample.json \\
+  --latitude 38.7223 --longitude -9.1393 \\
+  --instant "2026-01-01T12:00:00 UT1" \\
+  --instant "2026-01-01T18:00:00 UT1"
+```
+
+The comparison reports signed GHA/declination differences in arcminutes for bodies returned by both sources. USNO may omit bodies below its published visibility thresholds. The script does not impose an acceptance tolerance.
+
 ## Current sample contents
 
 - Sun, Moon, Mercury, Venus, Mars, Jupiter and Saturn.
