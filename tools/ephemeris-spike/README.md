@@ -13,17 +13,17 @@ pip install -r tools/ephemeris-spike/requirements.txt
 python tools/ephemeris-spike/generate_sample.py --start 2026-01-01 --days 1 --step-minutes 60 --output /tmp/ephemeris-sample.json
 ```
 
-On Windows PowerShell, activate with `.venv\\Scripts\\Activate.ps1`.
+On Windows PowerShell, activate with `.venv\Scripts\Activate.ps1`.
 
 Skyfield downloads JPL `de440s.bsp` on first run into `.cache/skyfield`. The browser application will never download this kernel. The output is a small JSON sample for inspection and validation; it is not committed as production data.
 
 To compare selected samples against USNO (requires an Internet connection and makes one API request per instant):
 
 ```bash
-python tools/ephemeris-spike/compare_usno.py \\
-  --input /tmp/ephemeris-sample.json \\
-  --latitude 38.7223 --longitude -9.1393 \\
-  --instant "2026-01-01T12:00:00 UT1" \\
+python tools/ephemeris-spike/compare_usno.py \
+  --input /tmp/ephemeris-sample.json \
+  --latitude 38.7223 --longitude -9.1393 \
+  --instant "2026-01-01T12:00:00 UT1" \
   --instant "2026-01-01T18:00:00 UT1"
 ```
 
