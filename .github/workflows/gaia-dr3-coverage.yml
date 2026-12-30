@@ -1,6 +1,12 @@
 name: Gaia DR3 navigational star coverage
 
 on:
+  push:
+    branches: [feature/us-20-offline-ephemeris-spike]
+    paths:
+      - "tools/ephemeris-spike/navigational-stars-57-reference.json"
+      - "tools/ephemeris-spike/evaluate_gaia_dr3_coverage.py"
+      - ".github/workflows/gaia-dr3-coverage.yml"
   pull_request:
     branches: [main]
     paths:
