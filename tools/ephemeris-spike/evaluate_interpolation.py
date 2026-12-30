@@ -66,6 +66,7 @@ def main() -> None:
                         help="Candidate cadence JSON; repeat for every cadence and seasonal window")
     parser.add_argument("--target-arcmin", type=float, default=0.05,
                         help="Engineering target for both GHA and Dec (default: 0.05 arcmin)")
+    parser.add_argument("--output", type=Path, default=Path("/tmp/ephemeris-interpolation-report.json"))
     args = parser.parse_args()
 
     references = load_records(args.reference)
@@ -128,7 +129,8 @@ def main() -> None:
             print(f"{cadence:7s} | {body:7s} | {gha_p95:11.4f} | {gha_max:11.4f} | "
                   f"{dec_p95:11.4f} | {dec_max:11.4f} | {dist_p95:18.3f} | "
                   f"{comparisons[cadence][body]:6d} {'PASS' if passed else 'OVER TARGET'}")
-    output = Path("/tmp/ephemeris-interpolation-report.json")
+    output = args.output
+    output.parent.mkdir(parents=True, exist_ok=True)
     output.write_text(json.dumps({
         "method": "linear interpolation, shortest-arc GHA; dense 5-minute Skyfield/DE440s reference",
         "targetArcmin": args.target_arcmin,
