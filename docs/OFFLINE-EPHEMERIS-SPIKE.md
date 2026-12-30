@@ -63,7 +63,7 @@ The GitHub Actions feasibility job generated a 31-day hourly sample for seven so
 
 - 5,215 records.
 - 915,596 bytes as compact JSON.
-- 138,031 bytes after gzip compression.
+- 138,030 bytes after gzip compression.
 - Rough linear projection for a 2026–2050 hourly grid: approximately **40.6 MB gzip** for these seven bodies alone.
 
 This is only a sample-based estimate. It excludes navigational stars, metadata growth and any extra quantities, and it does not prove that hourly interpolation meets the accuracy target. A 10-minute grid would multiply the record count by roughly six and is unlikely to be appropriate as a uniform cadence for every body. The likely next optimisation is per-body sampling cadence plus month/year chunking, with a binary/columnar representation considered if JSON overhead proves excessive.
