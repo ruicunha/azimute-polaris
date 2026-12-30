@@ -1,0 +1,103 @@
+name: Offline ephemeris feasibility spike
+
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - "tools/ephemeris-spike/**"
+      - "src/services/astronomy/ephemeris-dataset.ts"
+      - "src/services/astronomy/ephemeris-dataset.test.ts"
+      - ".github/workflows/offline-ephemeris-spike.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  generate-sample:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: pip
+          cache-dependency-path: tools/ephemeris-spike/requirements.txt
+      - name: Install pinned generator dependency
+        run: python -m pip install -r tools/ephemeris-spike/requirements.txt
+      - name: Generate seasonal 31-day UT1 samples
+        run: |
+          for month in 01 04 07 10 12; do
+            python tools/ephemeris-spike/generate_sample.py \
+              --start "2026-${month}-01" \
+              --days 31 \
+              --step-minutes 60 \
+              --output "/tmp/ephemeris-2026-${month}.json"
+          done
+      - name: Validate seasonal samples and estimate compressed size
+        run: |
+          python - <<'PY'
+          import gzip
+          import json
+          from collections import defaultdict
+          from pathlib import Path
+
+          expected = {"Sun", "Moon", "Mercury", "Venus", "Mars", "Jupiter", "Saturn"}
+          months = ["01", "04", "07", "10", "12"]
+          combined = []
+          for month in months:
+              path = Path(f"/tmp/ephemeris-2026-{month}.json")
+              payload = json.loads(path.read_text())
+              assert payload["schemaVersion"] == 1
+              assert payload["manifest"]["timeScaleInput"] == "UT1"
+              assert payload["manifest"]["ephemerisFile"] == "de440s.bsp"
+              assert set(payload["manifest"]["bodies"]) == expected
+              by_body = defaultdict(list)
+              for row in payload["records"]:
+                  assert row["body"] in expected
+                  assert row["timeUt1"].endswith(" UT1")
+                  assert all(isinstance(row[key], (int, float)) for key in
+                             ("ghaDeg", "declinationDeg", "distanceAu", "deltaTSeconds"))
+                  assert 0 <= row["ghaDeg"] < 360
+                  assert row["distanceAu"] > 0
+                  by_body[row["body"]].append(row["timeUt1"])
+              assert set(by_body) == expected
+              assert all(len(times) == 745 for times in by_body.values())
+              assert all(len(set(times)) == len(times) for times in by_body.values())
+              assert all(times[0] == f"2026-{month}-01T00:00:00 UT1" for times in by_body.values())
+              combined.extend(payload["records"])
+
+          assert len(combined) == 5 * 745 * len(expected)
+          output = Path("/tmp/ephemeris-seasonal-2026.json")
+          output.write_text(json.dumps({"schemaVersion": 1, "records": combined}, separators=(",", ":")) + "\n")
+          raw = output.read_bytes()
+          compressed = gzip.compress(raw, compresslevel=9)
+          projected_records = 219146 * len(expected)
+          projected_gzip_mb = len(compressed) * projected_records / len(combined) / 1_000_000
+          print(f"Validated {len(combined)} records across {len(months)} seasonal month samples.")
+          print(f"Combined JSON: {len(raw):,} bytes; gzip: {len(compressed):,} bytes.")
+          print(f"Rough 25-year hourly gzip projection: {projected_gzip_mb:.1f} MB (sample-based estimate only).")
+          PY
+      - name: Compare off-grid seasonal instants with USNO (informational)
+        continue-on-error: true
+        run: |
+          python tools/ephemeris-spike/compare_usno.py \
+            --input /tmp/ephemeris-seasonal-2026.json \
+            --latitude 38.7223 --longitude -9.1393 \
+            --instant "2026-01-15T06:30:00 UT1" \
+            --instant "2026-01-15T18:30:00 UT1" \
+            --instant "2026-04-15T06:30:00 UT1" \
+            --instant "2026-04-15T18:30:00 UT1" \
+            --instant "2026-07-15T06:30:00 UT1" \
+            --instant "2026-07-15T18:30:00 UT1" \
+            --instant "2026-10-15T06:30:00 UT1" \
+            --instant "2026-10-15T18:30:00 UT1" \
+            --instant "2026-12-15T06:30:00 UT1" \
+            --instant "2026-12-15T18:30:00 UT1"
+      - name: Upload generated seasonal sample
+        uses: actions/upload-artifact@v4
+        with:
+          name: offline-ephemeris-seasonal-sample
+          path: /tmp/ephemeris-seasonal-2026.json
+          retention-days: 3
