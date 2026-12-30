@@ -30,10 +30,10 @@ jobs:
         run: |
           for month in 01 04 07 10 12; do
             python tools/ephemeris-spike/generate_sample.py \
-              --start "2026-\${month}-01" \
+              --start "2026-${month}-01" \
               --days 31 \
               --step-minutes 60 \
-              --output "/tmp/ephemeris-2026-\${month}.json"
+              --output "/tmp/ephemeris-2026-${month}.json"
           done
       - name: Validate seasonal samples and estimate compressed size
         run: |
