@@ -66,7 +66,17 @@ The GitHub Actions feasibility job generated a 31-day hourly sample for seven so
 - 138,030 bytes after gzip compression.
 - Rough linear projection for a 2026–2050 hourly grid: approximately **40.6 MB gzip** for these seven bodies alone.
 
-This is only a sample-based estimate. It excludes navigational stars, metadata growth and any extra quantities, and it does not prove that hourly interpolation meets the accuracy target. A 10-minute grid would multiply the record count by roughly six and is unlikely to be appropriate as a uniform cadence for every body. The likely next optimisation is per-body sampling cadence plus month/year chunking, with a binary/columnar representation considered if JSON overhead proves excessive.
+This is only a sample-based estimate. It excludes navigational stars, metadata growth and any extra quantities, and it does not prove that hourly interpolation meets the accuracy target.
+
+### First USNO comparison
+
+The CI feasibility job also compared values interpolated from the hourly sample at two off-grid instants on 2026-01-01, using Lisbon (38.7223° N, 9.1393° W) as the assumed position. USNO returned seven matching body/instant pairs.
+
+- Maximum absolute GHA difference: **0.1115 arcmin**.
+- Maximum absolute declination difference: **0.0352 arcmin**.
+- The largest differences were for the Moon; the other matched bodies were below approximately 0.011 arcmin in GHA and 0.001 arcmin in declination.
+
+These are preliminary differences between two calculation paths, not accepted tolerances or proof of navigational accuracy. Only two off-grid instants on one date were tested, and USNO's response is visibility-filtered. More dates, body geometries, sample cadences and independent published almanac references are required. A 10-minute grid would multiply the record count by roughly six and is unlikely to be appropriate as a uniform cadence for every body. The likely next optimisation is per-body sampling cadence plus month/year chunking, with a binary/columnar representation considered if JSON overhead proves excessive.
 
 ## Runtime interpolation primitive
 
@@ -83,7 +93,7 @@ The current default maximum interpolation gap is two hours, only as a conservati
 ## Next experiments
 
 1. Extend the size experiment across representative months/seasons and record generation time/cache requirements; compare hourly, 30-minute and body-specific cadences.
-2. Run `compare_usno.py` at matching UT1 epochs for Sun, Moon and all five planets, including dates around GHA wrap and representative lunar motion; record actual deltas.
+2. Expand the off-grid USNO comparisons across dates, body classes, GHA wrap and representative lunar motion; record actual deltas and compare them with independent published Nautical Almanac examples.
 3. Investigate Skyfield's Delta-T model for 2026–2050 and quantify its effect on GHA. Decide what offline Earth-orientation assumptions can be responsibly documented.
 4. Identify a traceable, redistributable Hipparcos-based star catalogue and map all 57 navigational stars.
 5. Derive Hc/Zn and altitude corrections from geocentric data and observer position; compare each component with USNO.
