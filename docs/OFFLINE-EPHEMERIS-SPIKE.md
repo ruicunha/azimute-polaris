@@ -78,38 +78,44 @@ The CI feasibility job also compared values interpolated from the hourly sample 
 
 These are preliminary differences between two calculation paths, not accepted tolerances or proof of navigational accuracy. Only two off-grid instants on one date were tested, and USNO's response is visibility-filtered. More dates, body geometries, sample cadences and independent published almanac references are required. A 10-minute grid would multiply the record count by roughly six and is unlikely to be appropriate as a uniform cadence for every body. The likely next optimisation is per-body sampling cadence plus month/year chunking, with a binary/columnar representation considered if JSON overhead proves excessive.
 
-## 2026 Nautical Almanac sample comparison
+## 2026 Nautical Almanac comparisons
 
-A repeatable comparison was added in `tools/ephemeris-spike/compare_nautical_almanac.py`, using a deliberately small reference fixture in `nautical-almanac-2026-sample.json`.
+Two 1 January 2026 table samples are retained and compared with exact-hour Skyfield/DE440s samples by `tools/ephemeris-spike/compare_nautical_almanac.py`.
 
-### Reference sample and method
+### 1. Independent NOVAS / DE405 reference
 
-- Publication: [The Nautical Almanac 2026 — compact edition](https://thenauticalalmanac.com/TNACompact/2026_Nautical_Almanac_compact_version.pdf), daily pages for 1 January 2026, printed pages 2–3 (PDF pages 16–17).
+Reference fixture: `tools/ephemeris-spike/nautical-almanac-2026-novas-sample.json`.
+
+- Publication: [Erik De Man, Nautical Almanac 2026, first-quarter daily pages](https://www.siranah.de/manuals/NAlm2026_1.pdf), page 1 (1 January 2026).
+- The publication explicitly states it was generated with **NOVAS C3.1 (USNO)** and **JPL DE405**, not Skyfield.
 - Selected hours: 00, 06, 12 and 18 UT.
 - Bodies: Sun, Moon, Venus, Mars, Jupiter and Saturn.
-- Quantities: GHA and declination, giving 24 body/time pairs and 48 scalar comparisons.
-- Printed precision: 0.1 arcminute. The check therefore expects each value to be within half the last printed unit (0.05′, with 0.001′ numerical allowance).
-- The published UT hours are compared to generated samples labelled UT1 at the same hour. The almanac page publishes DUT1 and ΔT for the date; this time-scale convention is recorded as a limitation rather than silently treating UTC and UT1 as interchangeable.
+- Quantities: GHA and declination; 24 body/time pairs and 48 scalar comparisons.
+- Printed precision: 0.1 arcminute; pass threshold is half the final printed unit (0.05′ plus 0.001′ numerical allowance).
+- The source lists January Delta-T as 69.1 seconds. Skyfield's built-in value at 00:00 UT1 is 69.095508 seconds (difference 0.004492 seconds). The source labels the daily-page time as UT; the comparison interprets the integral nautical-almanac UT hours as UT1.
 
-For 1 January 2026 the almanac page prints DUT1 = +0.0741 s and ΔT = +69.1099 s. The generator's built-in Delta-T value at 00:00 UT1 is 69.095508 s, a difference of about 0.0144 s. This is a further reason to treat the comparison as a rounded consistency check, not as evidence that the generator reproduces the almanac's Earth-orientation inputs exactly.
+Result against the generated hourly sample:
 
-### Result for the current generated sample
+- Maximum absolute GHA difference: **0.0493′**.
+- Maximum absolute declination difference: **0.0487′**.
+- All 24 body/time pairs (48 values) are within the 0.1′ table-rounding allowance.
+- Comparison uses exact hourly samples; no interpolation is involved.
 
-All 24 body/time pairs pass the 0.1′ table-rounding check:
+This is a meaningful independent software/model cross-check: NOVAS C3.1 + DE405 versus Skyfield + DE440s. It is not a fully independent observational truth source: both use JPL planetary ephemerides, albeit different releases. The source author explicitly limits the publication to training/exercising and provides no accuracy warranty. It must not be used as a navigation authority.
 
-- Maximum absolute GHA difference: **0.0493 arcminute**.
-- Maximum absolute declination difference: **0.0487 arcminute**.
-- All 48 scalar comparisons are within the expected ±0.05′ rounding interval.
+### 2. Published-table consistency reference using Skyfield
 
-The comparison is exact-hour lookup: no interpolation is involved. It checks that the generated values round to the published table entries.
+Fixture: `tools/ephemeris-spike/nautical-almanac-2026-sample.json`.
 
-### Critical independence caveat
+This is the 2026 compact edition from [TheNauticalAlmanac.com](https://thenauticalalmanac.com/TNACompact/2026_Nautical_Almanac_compact_version.pdf), daily pages for 1 January. It contains the same 24 selected values and produces the same rounding-level result (maximum absolute differences 0.0493′ GHA and 0.0487′ declination). However, its credits state that its ephemerides were generated using SkyAlmanac/Skyfield, so it is only a published-table consistency/regression check, not an independent validation.
 
-This compact edition is **not an independent astronomical reference**. Its credits state that its daily ephemerides are generated by SkyAlmanac using Skyfield; it also explains that the underlying SkyAlmanac uses Skyfield for the astronomical positions. The close agreement is therefore useful as a reproducible consistency/regression check against a published 2026 almanac table, but it does not independently validate Skyfield or DE440s. The publication also includes a disclaimer warning against relying on its data for navigation.
+### CI
 
-The official USNO description of *The Nautical Almanac* confirms that the official publication tabulates GHA and declination hourly to 0.1′ and is produced in collaboration with HM Nautical Almanac Office: [USNO — The Nautical Almanac](https://aa.usno.navy.mil/publications/na). For genuinely independent validation we still need a separately produced reference, such as selected official USNO/HMNAO printed pages or a traceable ephemeris generated with a different theory/software path.
+The offline-ephemeris workflow runs both comparisons against the January 2026 hourly dataset and fails if any selected value exceeds the 0.1′ table-rounding allowance. Only small, attributed extracts are stored; neither complete almanac is copied into the repository.
 
-The CI runs this check against the January 2026 hourly sample and fails if any selected value exceeds the published rounding allowance. Only the small selected reference fixture is stored; the full almanac is not copied into the repository.
+### Interpretation
+
+The independent NOVAS/DE405 comparison now gives evidence that the Skyfield/DE440s generated GHA and declination values agree with a separately implemented celestial-navigation almanac to the published 0.1′ precision at the selected instants. Because the printed data are rounded to 0.1′, this does not establish sub-0.1′ accuracy. More dates, all 24 hourly entries, additional bodies/stars, and ideally a separate official USNO/HMNAO sample should be included before setting production tolerances.
 
 ## Runtime interpolation primitive
 
