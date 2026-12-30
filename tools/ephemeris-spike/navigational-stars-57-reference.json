@@ -17,7 +17,7 @@
   "matching": {
     "referenceEpoch": 2000,
     "maximumSeparationArcsec": 60,
-    "method": "Propagate FK6 SI positions to epoch J2000 using epra/epde and pmra/pmde, then spherical angular separation against seed coordinates. Keep nearest and second-nearest candidates."
+    "method": "Great-circle positional cross-match at epoch J2000.0. FK6 raj2000/dej2000 are already published at epoch J2000.0 and are compared directly; epra/epde are central epochs of the astrometric solution, not a second propagation interval."
   },
   "stars": [
     {
