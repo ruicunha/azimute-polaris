@@ -37,25 +37,15 @@ def normalize_name(value: str | None) -> str:
     return "".join(ch for ch in (value or "").casefold() if ch.isalnum())
 
 
-def propagate_fk6_to_j2000(row: dict) -> tuple[float, float] | None:
+def fk6_j2000_position(row: dict) -> tuple[float, float] | None:
+    # raj2000/dej2000 are already the FK6 SI positions at epoch J2000.0.
+    # epra/epde are the central epochs of the astrometric solution, not a
+    # request to propagate these published J2000 coordinates a second time.
     ra = number(row, "raj2000")
     dec = number(row, "dej2000")
-    epra = number(row, "epra")
-    epde = number(row, "epde")
-    pmra = number(row, "pmra")
-    pmde = number(row, "pmde")
-    if None in (ra, dec, epra, epde, pmra, pmde):
+    if ra is None or dec is None or not 0 <= ra < 360 or not -90 <= dec <= 90:
         return None
-    dt_ra, dt_dec = 2000.0 - epra, 2000.0 - epde
-    cos_dec = math.cos(math.radians(dec))
-    if abs(cos_dec) < 1e-8:
-        return None
-    # FK6 pmra is mu_alpha*cos(delta), in degrees/year.
-    ra_j2000 = (ra + pmra * dt_ra / cos_dec) % 360.0
-    dec_j2000 = dec + pmde * dt_dec
-    if not -90.0 <= dec_j2000 <= 90.0:
-        return None
-    return ra_j2000, dec_j2000
+    return ra, dec
 
 
 def separation_arcsec(ra1: float, dec1: float, ra2: float, dec2: float) -> float:
@@ -99,7 +89,7 @@ def main() -> None:
     fk6_rows = fetch_fk6(args.timeout)
     indexed = []
     for row in fk6_rows:
-        position = propagate_fk6_to_j2000(row)
+        position = fk6_j2000_position(row)
         if position is None:
             continue
         indexed.append((row, *position))
@@ -152,7 +142,7 @@ def main() -> None:
                     "parallaxDeg": number(row, "pres"), "radialVelocityKmPerSec": number(row, "v_rad"),
                     "astrometricQualityFlag": row.get("K_ae"), "binarityFlag": row.get("K_bin"),
                     "properMotionMultiplicityFlag": row.get("K_Delta_mu"), "note": row.get("note"),
-                    "propagatedRaJ2000Deg": round(fk_ra, 9), "propagatedDecJ2000Deg": round(fk_dec, 9),
+                    "raJ2000Deg": round(fk_ra, 9), "decJ2000Deg": round(fk_dec, 9),
                 },
             }
 
