@@ -56,7 +56,7 @@ python tools/ephemeris-spike/compare_nautical_almanac.py \
   --reference tools/ephemeris-spike/nautical-almanac-2026-novas-sample.json
 ```
 
-The sample contains six bodies at 00, 06, 12 and 18 UT (24 pairs, 48 GHA/Dec values). All values agree within the 0.1′ printed rounding allowance: maximum absolute differences are 0.0493′ GHA and 0.0487′ declination. This is a useful independent software/model cross-check (NOVAS C3.1 + DE405 versus Skyfield + DE440s), but the reference itself is explicitly for training/exercising only and carries no accuracy warranty. It is not suitable as a navigation authority. Both implementations also rely on JPL ephemeris data, though different releases.
+The sample contains 88 body/time pairs across 1 January and 15 July 2026: full 24-hour Moon series on both dates, plus 00/06/12/18 UT anchors for the other five bodies on both dates (176 GHA/Dec values). All values agree within the 0.1′ printed rounding allowance: maximum absolute differences are 0.0493′ GHA and 0.0501′ declination. This is a useful independent software/model cross-check (NOVAS C3.1 + DE405 versus Skyfield + DE440s), but the reference itself is explicitly for training/exercising only and carries no accuracy warranty. It is not suitable as a navigation authority. Both implementations also rely on JPL ephemeris data, though different releases.
 
 ## Current sample contents
 
