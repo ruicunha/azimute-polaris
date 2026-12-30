@@ -45,7 +45,7 @@ def interpolate_body(records: list[dict], body: str, requested_label: str) -> tu
         if start < target < end:
             gap = end - start
             if gap > 2 * 60 * 60:
-                raise ValueError(f"Sample gap for {body} exceeds two hours.")
+                return None
             fraction = (target - start) / gap
             gha_delta = angle_difference_degrees(float(second["ghaDeg"]), float(first["ghaDeg"]))
             gha = (float(first["ghaDeg"]) + gha_delta * fraction) % 360.0
