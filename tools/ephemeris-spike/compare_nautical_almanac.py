@@ -32,6 +32,8 @@ def main() -> None:
     }
 
     tolerance = float(reference["printedResolutionArcmin"]) / 2.0 + 0.001
+    print(f"Reference: {reference['title']}")
+    print(f"Source: {reference['sourceUrl']}")
     gha_errors: list[float] = []
     dec_errors: list[float] = []
     missing: list[str] = []
@@ -65,8 +67,8 @@ def main() -> None:
 
     if max(gha_errors) > tolerance or max(dec_errors) > tolerance:
         raise SystemExit("At least one value differs by more than the published rounding allowance.")
-    print("PASS: all selected values agree within the 0.1′ table rounding allowance.")
-    print("Caution: the reference publication credits Skyfield/SkyAlmanac; this is not independent validation.")
+    print(f"PASS: all selected values agree within the {reference['printedResolutionArcmin']}′ table rounding allowance.")
+    print(f"Source note: {reference['sourceNotes']}")
 
 
 if __name__ == "__main__":
