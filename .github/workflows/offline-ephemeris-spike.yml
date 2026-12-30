@@ -108,6 +108,10 @@ jobs:
           print(f"Combined JSON: {len(raw):,} bytes; gzip: {len(compressed):,} bytes.")
           print(f"Rough 25-year hourly gzip projection: {projected_gzip_mb:.1f} MB (sample-based estimate only).")
           PY
+      - name: Compare exact hourly samples with 2026 Nautical Almanac extract
+        run: |
+          python tools/ephemeris-spike/compare_nautical_almanac.py \
+            --input /tmp/ephemeris-2026-01.json
       - name: Compare off-grid seasonal instants with USNO (informational)
         continue-on-error: true
         run: |
