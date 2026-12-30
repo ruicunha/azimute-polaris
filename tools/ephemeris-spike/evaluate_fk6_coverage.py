@@ -131,7 +131,7 @@ def main() -> None:
                 "fk6": {
                     "localId": row.get("localid"), "hipNumber": row.get("hipno"),
                     "commonName": row.get("comname"), "part": row.get("sect"),
-                    "raJ2000EquinoxDegAtEpoch": number(row, "raj2000"),
+                    "raJ2000Deg": number(row, "raj2000"),
                     "decDegAtEpoch": number(row, "dej2000"),
                     "raEpoch": number(row, "epra"), "decEpoch": number(row, "epde"),
                     "pmRaSiDegPerYear": number(row, "pmra"), "pmDecSiDegPerYear": number(row, "pmde"),
@@ -191,7 +191,7 @@ def main() -> None:
                 fk6.get("pmRaLtpDegPerYear", ""), fk6.get("pmDecLtpDegPerYear", ""),
                 fk6.get("note", ""),
             ])
-    print(f"FK6 rows retrieved: {len(fk6_rows)} ({len(indexed)} with usable propagated positions)")
+    print(f"FK6 rows retrieved: {len(fk6_rows)} ({len(indexed)} with valid J2000 positions)")
     print("Coverage summary:", json.dumps(report["summary"], sort_keys=True))
     for result in results:
         best = result["best"]
