@@ -1,0 +1,41 @@
+name: Tycho-2 navigational star coverage
+
+on:
+  push:
+    branches: [feature/us-20-offline-ephemeris-spike]
+    paths:
+      - "tools/ephemeris-spike/navigational-stars-57-reference.json"
+      - "tools/ephemeris-spike/evaluate_tycho2_coverage.py"
+      - ".github/workflows/tycho2-coverage.yml"
+  pull_request:
+    branches: [main]
+    paths:
+      - "tools/ephemeris-spike/navigational-stars-57-reference.json"
+      - "tools/ephemeris-spike/evaluate_tycho2_coverage.py"
+      - ".github/workflows/tycho2-coverage.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  crossmatch:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Evaluate the 57 navigational stars against Tycho-2
+        run: |
+          python tools/ephemeris-spike/evaluate_tycho2_coverage.py \
+            --output-dir artifacts/tycho2-coverage
+      - name: Upload Tycho-2 coverage matrix
+        uses: actions/upload-artifact@v4
+        with:
+          name: tycho2-navigational-star-coverage
+          path: artifacts/tycho2-coverage/
+          retention-days: 30
