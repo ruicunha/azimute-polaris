@@ -35,35 +35,28 @@ jobs:
               --step-minutes 60 \
               --output "/tmp/ephemeris-2026-${month}.json"
           done
-      - name: Generate 15-minute lunar and Venus test windows
+      - name: Generate seasonal interpolation cadence test windows
         run: |
-          for month in 07 12; do
-            python tools/ephemeris-spike/generate_sample.py \
-              --start "2026-${month}-01" \
-              --days 31 \
-              --step-minutes 15 \
-              --output "/tmp/ephemeris-2026-${month}-15m.json"
+          for month in 01 04 07 10 12; do
+            day="2026-${month}-15"
+            for cadence in 60 30 15 10 5; do
+              python tools/ephemeris-spike/generate_sample.py \
+                --start "$day" \
+                --days 3 \
+                --step-minutes "$cadence" \
+                --output "/tmp/ephemeris-window-${month}-${cadence}m.json"
+            done
           done
-          python - <<'PY'
-          import json
-          from collections import defaultdict
-          from pathlib import Path
-
-          combined = []
-          expected = {"Sun", "Moon", "Mercury", "Venus", "Mars", "Jupiter", "Saturn"}
-          for month in ["07", "12"]:
-              payload = json.loads(Path(f"/tmp/ephemeris-2026-{month}-15m.json").read_text())
-              by_body = defaultdict(list)
-              for row in payload["records"]:
-                  by_body[row["body"]].append(row["timeUt1"])
-              assert set(by_body) == expected
-              assert all(len(times) == 2977 for times in by_body.values())
-              assert all(len(set(times)) == len(times) for times in by_body.values())
-              combined.extend(payload["records"])
-          output = Path("/tmp/ephemeris-seasonal-2026-15m.json")
-          output.write_text(json.dumps({"schemaVersion": 1, "records": combined}, separators=(",", ":")) + "\n")
-          print(f"Validated {len(combined)} records at 15-minute cadence for July and December.")
-          PY
+      - name: Evaluate hourly, 30, 15 and 10-minute interpolation
+        run: |
+          args=""
+          for month in 01 04 07 10 12; do
+            args="$args --reference /tmp/ephemeris-window-${month}-5m.json"
+            for cadence in 60 30 15 10; do
+              args="$args --candidate /tmp/ephemeris-window-${month}-${cadence}m.json"
+            done
+          done
+          python tools/ephemeris-spike/evaluate_interpolation.py $args --target-arcmin 0.05
       - name: Validate seasonal samples and estimate compressed size
         run: |
           python - <<'PY'
