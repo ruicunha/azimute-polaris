@@ -79,8 +79,8 @@ jobs:
           python tools/ephemeris-spike/compare_usno.py \
             --input /tmp/ephemeris-sample.json \
             --latitude 38.7223 --longitude -9.1393 \
-            --instant "2026-01-01T12:00:00 UT1" \
-            --instant "2026-01-01T18:00:00 UT1"
+            --instant "2026-01-01T12:30:00 UT1" \
+            --instant "2026-01-01T18:30:00 UT1"
       - name: Upload generated sample
         uses: actions/upload-artifact@v4
         with:
