@@ -6,6 +6,8 @@ import argparse
 import csv
 import io
 import json
+import time
+import urllib.error
 import urllib.parse
 import urllib.request
 from collections import defaultdict
@@ -30,11 +32,25 @@ def query_tap(adql: str, timeout: int) -> list[dict]:
         headers={"Content-Type": "application/x-www-form-urlencoded", "User-Agent": "AzimutePolaris-GaiaDR3-HIP-Crossmatch/1.0"},
         method="POST",
     )
-    with urllib.request.urlopen(request, timeout=timeout) as response:
-        body = response.read().decode("utf-8-sig")
-    if body.lstrip().startswith("<"):
-        raise RuntimeError("Gaia TAP returned XML/error instead of CSV: " + body[:1500])
-    return list(csv.DictReader(io.StringIO(body)))
+    last_error = None
+    for attempt in range(4):
+        try:
+            with urllib.request.urlopen(request, timeout=timeout) as response:
+                body = response.read().decode("utf-8-sig")
+            if body.lstrip().startswith("<"):
+                raise RuntimeError("Gaia TAP returned XML/error instead of CSV: " + body[:1500])
+            return list(csv.DictReader(io.StringIO(body)))
+        except urllib.error.HTTPError as error:
+            last_error = error
+            if error.code not in (429, 500, 502, 503, 504) or attempt == 3:
+                raise
+            time.sleep(2 ** attempt)
+        except (urllib.error.URLError, TimeoutError) as error:
+            last_error = error
+            if attempt == 3:
+                raise
+            time.sleep(2 ** attempt)
+    raise RuntimeError(f"Gaia TAP query failed after retries: {last_error}")
 
 
 def query_hipparcos_crossmatches(hip_numbers: list[int], timeout: int) -> tuple[list[dict], list[dict]]:
