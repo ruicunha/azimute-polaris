@@ -75,6 +75,10 @@ def main() -> None:
 
     for ref_name, ref_bodies in references.items():
         for candidate_name, candidate_bodies in candidates.items():
+            # A reference grid is compared only with candidate grids from the same
+            # date window; otherwise long-range runs create a needless Cartesian product.
+            if candidate_name.rsplit("-", 1)[0] != ref_name.rsplit("-", 1)[0]:
+                continue
             for body, ref_rows in ref_bodies.items():
                 candidate_rows = candidate_bodies.get(body)
                 if not candidate_rows:
