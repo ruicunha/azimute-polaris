@@ -166,6 +166,18 @@ Important scope: this compares interpolation against denser samples from the **s
 
 The CI run uploads the compact seasonal sample and interpolation report as the `offline-ephemeris-seasonal-sample` artifact (short retention).
 
+## FK6 coverage of the 57 navigational stars
+
+The reproducible cross-match in `tools/ephemeris-spike/evaluate_fk6_coverage.py` queried the complete 4,150-row GAVO `fk6.fk6join` table and compared its published J2000 coordinates with the 57-star reference positions.
+
+**Result: 20 clear positional matches, one coordinate match with an identifier anomaly, and 36 stars not present within the 60-arcsecond search radius.** The 20 clear matches are all within 0.026 arcseconds of the J2000 seed positions. This is a catalogue cross-identification result, not independent accuracy validation: both sources use Hipparcos-based astrometry.
+
+Rigil Kentaurus is a special case: the nearest FK6 position is within 0.005 arcseconds, but the record uses non-standard FK6 identifier `XXX1` and HIP number `118320`; independent identification gives Alpha Centauri A as HIP 71683. It remains unresolved and is not counted among the 20 clear matches.
+
+The full 57-row matrix, matching method, source provenance and interpretation are recorded in [FK6 coverage of the 57 Nautical Almanac navigational stars](FK6-NAVIGATIONAL-STAR-COVERAGE.md). The machine-readable JSON/CSV detail is also uploaded as the `fk6-navigational-star-coverage` workflow artifact.
+
+**Decision:** FK6 is a useful supplementary CC0 source for the clear matches, subject to solution and multiplicity review, but it is not a viable sole source for the complete 57-star catalogue. Continue evaluating a permissively redistributable catalogue with full 57-star coverage. The GAVO table declares CC0 1.0; its catalogue metadata explains the 4,150-star coverage and SI/STP/LTP solution limits.
+
 ## Next experiments
 
 1. Extend the 60-minute interpolation test across the complete proposed 2026–2050 range, including dates around lunar/planetary extrema and GHA wrap boundaries; retain per-body diagnostics.
