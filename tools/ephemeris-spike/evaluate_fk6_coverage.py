@@ -132,7 +132,7 @@ def main() -> None:
                     "localId": row.get("localid"), "hipNumber": row.get("hipno"),
                     "commonName": row.get("comname"), "part": row.get("sect"),
                     "raJ2000Deg": number(row, "raj2000"),
-                    "decDegAtEpoch": number(row, "dej2000"),
+                    "decJ2000Deg": number(row, "dej2000"),
                     "raEpoch": number(row, "epra"), "decEpoch": number(row, "epde"),
                     "pmRaSiDegPerYear": number(row, "pmra"), "pmDecSiDegPerYear": number(row, "pmde"),
                     "pmRaLtpDegPerYear": number(row, "pmraLTP"), "pmDecLtpDegPerYear": number(row, "pmdeLTP"),
@@ -142,7 +142,6 @@ def main() -> None:
                     "parallaxDeg": number(row, "pres"), "radialVelocityKmPerSec": number(row, "v_rad"),
                     "astrometricQualityFlag": row.get("K_ae"), "binarityFlag": row.get("K_bin"),
                     "properMotionMultiplicityFlag": row.get("K_Delta_mu"), "note": row.get("note"),
-                    "raJ2000Deg": round(fk_ra, 9), "decJ2000Deg": round(fk_dec, 9),
                 },
             }
 
@@ -157,8 +156,8 @@ def main() -> None:
         "schemaVersion": 1,
         "referenceEpoch": 2000.0,
         "fk6RowsRetrieved": len(fk6_rows),
-        "fk6RowsWithPropagatablePosition": len(indexed),
-        "matchingMethod": "Great-circle positional cross-match at J2000.0; FK6 SI positions propagated from epra/epde using pmra*cos(dec) and pmde. The PyEphem seed coordinates are used only for identification, not as production astrometry.",
+        "fk6RowsWithValidJ2000Position": len(indexed),
+        "matchingMethod": "Great-circle positional cross-match at J2000.0 using FK6 raj2000/dej2000 directly; those fields are already coordinates at epoch J2000.0. epra/epde are central epochs of the astrometric solution and must not be used to propagate the published J2000 coordinates again. The PyEphem seed coordinates are used only for identification, not as production astrometry.",
         "maximumAcceptedSeparationArcsec": reference["matching"]["maximumSeparationArcsec"],
         "source": reference["fk6Source"],
         "results": results,
