@@ -115,8 +115,11 @@ jobs:
         continue-on-error: true
         run: |
           python tools/ephemeris-spike/compare_usno.py \
-            --input /tmp/ephemeris-seasonal-2026.json \
-            --input /tmp/ephemeris-seasonal-2026-15m.json \
+            --input /tmp/ephemeris-window-01-15m.json \
+            --input /tmp/ephemeris-window-04-15m.json \
+            --input /tmp/ephemeris-window-07-15m.json \
+            --input /tmp/ephemeris-window-10-15m.json \
+            --input /tmp/ephemeris-window-12-15m.json \
             --latitude 38.7223 --longitude -9.1393 \
             --instant "2026-01-15T06:30:00 UT1" \
             --instant "2026-01-15T18:30:00 UT1" \
@@ -134,5 +137,5 @@ jobs:
           name: offline-ephemeris-seasonal-sample
           path: |
             /tmp/ephemeris-seasonal-2026.json
-            /tmp/ephemeris-seasonal-2026-15m.json
+            /tmp/ephemeris-interpolation-report.json
           retention-days: 3
