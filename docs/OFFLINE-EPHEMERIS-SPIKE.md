@@ -141,14 +141,39 @@ The independent NOVAS/DE405 comparison now gives evidence that the Skyfield/DE44
 
 The current default maximum interpolation gap is two hours, only as a conservative spike default. It is not an approved production cadence or accuracy claim.
 
+## Interpolation cadence experiment
+
+The CI job now measures interpolation error independently of absolute ephemeris accuracy. For each of five seasonal windows (15 January, 15 April, 15 July, 15 October and 15 December 2026), it generates a direct 5-minute Skyfield/DE440s reference grid over three days and candidate grids at 60, 30, 15 and 10 minutes. Linear interpolation uses the shortest angular arc for GHA. Every candidate is compared only at reference instants that are not already present in that candidate grid.
+
+The engineering target for this experiment is **0.05 arcminute maximum absolute error in both GHA and declination**. This is a conservative interpolation budget relative to the 0.1′ display/table resolution; it is not a claim about absolute astronomical accuracy.
+
+Results across all five windows:
+
+| Candidate cadence | Maximum GHA error | Maximum Dec error | Worst body |
+|---|---:|---:|---|
+| 60 minutes | 0.0165′ | 0.0179′ | Moon |
+| 30 minutes | 0.0041′ | 0.0045′ | Moon |
+| 15 minutes | 0.0009′ | 0.0010′ | Moon |
+| 10 minutes | 0.0005′ | 0.0005′ | Moon |
+
+The 60-minute grid passed the 0.05′ target for **all seven bodies**. The hourly test includes 3,960 off-grid comparison points per body across the five windows. The Moon is the limiting body; the Sun and planets show substantially smaller interpolation errors. Distance interpolation was also measured, with the Moon's maximum relative error at hourly cadence below 0.8 ppm in these windows.
+
+### Cadence decision (provisional)
+
+A uniform **60-minute cadence is sufficient for the tested 2026 windows**. These measurements do not justify body-specific cadences: reducing the Moon to 30/15 minutes would reduce an already small interpolation error without a demonstrated navigation benefit, while increasing data volume and complexity. Keep the 60-minute cadence as the baseline for the next feasibility stage.
+
+Important scope: this compares interpolation against denser samples from the **same Skyfield/DE440s model**. It isolates interpolation error; it does not independently validate the underlying ephemeris, Delta-T model, star data, or derived Hc/Zn. The five three-day windows are seasonal coverage, not exhaustive coverage of the proposed 2026–2050 range. Before production adoption, extend the cadence test across the full supported date range and include additional dates around lunar/planetary extrema and GHA wrap boundaries.
+
+The CI run uploads the compact seasonal sample and interpolation report as the `offline-ephemeris-seasonal-sample` artifact (short retention).
+
 ## Next experiments
 
-1. Extend the size experiment across representative months/seasons and record generation time/cache requirements; compare hourly, 30-minute and body-specific cadences.
+1. Extend the 60-minute interpolation test across the complete proposed 2026–2050 range, including dates around lunar/planetary extrema and GHA wrap boundaries; retain per-body diagnostics.
 2. Expand the off-grid USNO comparisons across dates, body classes, GHA wrap and representative lunar motion; record actual deltas and compare them with independent published Nautical Almanac examples.
 3. Investigate Skyfield's Delta-T model for 2026–2050 and quantify its effect on GHA. Decide what offline Earth-orientation assumptions can be responsibly documented.
 4. Identify a traceable, redistributable Hipparcos-based star catalogue and map all 57 navigational stars.
 5. Derive Hc/Zn and altitude corrections from geocentric data and observer position; compare each component with USNO.
-6. Measure candidate sample cadences (e.g. 10, 15, 30 and 60 minutes), interpolation error and estimated 2026–2050 compressed asset size.
+6. Revisit body-specific cadences only if the expanded 2026–2050 test finds a body or interval that exceeds the 0.05′ interpolation budget.
 7. Only then choose the production data format, chunking strategy and supported range.
 
 ## Sources
