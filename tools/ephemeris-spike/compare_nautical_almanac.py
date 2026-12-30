@@ -13,7 +13,7 @@ def circular_difference_arcmin(value: float, reference: float) -> float:
 
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--input", type=Path, required=True, help="Generated ephemeris JSON covering 2026-01-01")
+    parser.add_argument("--input", type=Path, action="append", required=True, help="Generated ephemeris JSON; repeat for each reference date")
     parser.add_argument(
         "--reference",
         type=Path,
@@ -22,14 +22,17 @@ def main() -> None:
     )
     args = parser.parse_args()
 
-    payload = json.loads(args.input.read_text(encoding="utf-8"))
     reference = json.loads(args.reference.read_text(encoding="utf-8"))
-    if payload.get("manifest", {}).get("timeScaleInput") != "UT1":
-        raise SystemExit("Generated dataset must declare UT1 input.")
-    generated = {
-        (row["timeUt1"], row["body"]): row
-        for row in payload["records"]
-    }
+    generated = {}
+    for input_path in args.input:
+        payload = json.loads(input_path.read_text(encoding="utf-8"))
+        if payload.get("manifest", {}).get("timeScaleInput") != "UT1":
+            raise SystemExit(f"{input_path} must declare UT1 input.")
+        for row in payload["records"]:
+            key = (row["timeUt1"], row["body"])
+            if key in generated:
+                raise SystemExit(f"Duplicate generated sample: {key}")
+            generated[key] = row
 
     tolerance = float(reference["printedResolutionArcmin"]) / 2.0 + 0.001
     print(f"Reference: {reference['title']}")
