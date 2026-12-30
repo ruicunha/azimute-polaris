@@ -1,87 +1,93 @@
 #!/usr/bin/env python3
-"""Cross-match only the 57 Nautical Almanac navigational stars against Gaia DR3."""
+"""Evaluate Gaia DR3 cross-matches for the 57 Nautical Almanac navigational stars."""
 from __future__ import annotations
 
 import argparse
 import csv
 import io
 import json
-import math
 import urllib.parse
 import urllib.request
 from collections import defaultdict
 from pathlib import Path
 
 TAP_SYNC = "https://gea.esac.esa.int/tap-server/tap/sync"
-CONE_RADIUS_DEG = 0.10
-SELECT = """
-SELECT source_id, ra, dec, ref_epoch, pmra, pmdec, parallax,
-       radial_velocity, phot_g_mean_mag, ruwe, astrometric_params_solved,
-       astrometric_excess_noise, astrometric_excess_noise_sig,
-       visibility_periods_used, duplicated_source
-FROM gaiadr3.gaia_source
+GAIA_COLUMNS = """
+g.source_id, g.ra, g.dec, g.ref_epoch, g.pmra, g.pmdec, g.parallax,
+g.radial_velocity, g.phot_g_mean_mag, g.ruwe, g.astrometric_params_solved,
+g.astrometric_excess_noise, g.astrometric_excess_noise_sig,
+g.visibility_periods_used, g.duplicated_source
 """
 
 
-def angular_separation_arcsec(ra1: float, dec1: float, ra2: float, dec2: float) -> float:
-    a1, d1, a2, d2 = map(math.radians, (ra1, dec1, ra2, dec2))
-    hav = math.sin((d2 - d1) / 2) ** 2 + math.cos(d1) * math.cos(d2) * math.sin((a2 - a1) / 2) ** 2
-    return math.degrees(2 * math.asin(min(1.0, math.sqrt(max(0.0, hav))))) * 3600.0
-
-
-def value(row: dict, key: str):
-    raw = row.get(key)
-    if raw in (None, "", "null", "NULL"):
-        return None
-    try:
-        result = float(raw)
-        return result if math.isfinite(result) else None
-    except (TypeError, ValueError):
-        return raw
-
-
-def position_at_epoch(row: dict, epoch: float = 2000.0) -> tuple[float, float, bool] | None:
-    ra, dec = value(row, "ra"), value(row, "dec")
-    ref_epoch = value(row, "ref_epoch")
-    pmra, pmdec = value(row, "pmra"), value(row, "pmdec")
-    if None in (ra, dec, ref_epoch):
-        return None
-    if pmra is None or pmdec is None:
-        return ra, dec, False
-    cos_dec = math.cos(math.radians(dec))
-    if abs(cos_dec) < 1e-8:
-        return None
-    delta_years = epoch - ref_epoch
-    ra_epoch = (ra + (pmra / 3_600_000.0) * delta_years / cos_dec) % 360.0
-    dec_epoch = dec + (pmdec / 3_600_000.0) * delta_years
-    if not -90 <= dec_epoch <= 90:
-        return None
-    return ra_epoch, dec_epoch, True
-
-
-def query_gaia(stars: list[dict], timeout: int) -> list[dict]:
-    cones = [
-        f"1 = CONTAINS(POINT('ICRS', ra, dec), CIRCLE('ICRS', {float(s['raJ2000Deg']):.10f}, {float(s['decJ2000Deg']):.10f}, {CONE_RADIUS_DEG:.3f}))"
-        for s in stars
-    ]
-    adql = " ".join(SELECT.split()) + " WHERE (" + " OR ".join(cones) + ")"
+def query_tap(adql: str, timeout: int) -> list[dict]:
     payload = urllib.parse.urlencode({
         "REQUEST": "doQuery", "LANG": "ADQL", "FORMAT": "csv",
-        "MAXREC": "100000", "QUERY": adql,
+        "MAXREC": "100000", "QUERY": " ".join(adql.split()),
     }).encode()
     request = urllib.request.Request(
         TAP_SYNC, data=payload,
-        headers={"Content-Type": "application/x-www-form-urlencoded", "User-Agent": "AzimutePolaris-GaiaDR3-Coverage/1.0"},
+        headers={"Content-Type": "application/x-www-form-urlencoded", "User-Agent": "AzimutePolaris-GaiaDR3-HIP-Crossmatch/1.0"},
         method="POST",
     )
     with urllib.request.urlopen(request, timeout=timeout) as response:
         body = response.read().decode("utf-8-sig")
     if body.lstrip().startswith("<"):
         raise RuntimeError("Gaia TAP returned XML/error instead of CSV: " + body[:1500])
-    rows = list(csv.DictReader(io.StringIO(body)))
-    if not rows:
-        raise RuntimeError("Gaia DR3 query returned no rows; check TAP response and ADQL.")
-    return rows
+    return list(csv.DictReader(io.StringIO(body)))
+
+
+def query_hipparcos_crossmatches(hip_numbers: list[int], timeout: int) -> tuple[list[dict], list[dict]]:
+    ids = ",".join(str(int(value)) for value in sorted(set(hip_numbers)))
+    best_query = f"""
+    SELECT h.original_ext_source_id, h.source_id, h.angular_distance,
+           h.number_of_neighbours, h.xm_flag, {GAIA_COLUMNS}
+    FROM gaiadr3.hipparcos2_best_neighbour AS h
+    JOIN gaiadr3.gaia_source AS g ON g.source_id = h.source_id
+    WHERE h.original_ext_source_id IN ({ids})
+    """
+    neighbourhood_query = f"""
+    SELECT n.original_ext_source_id, n.source_id, n.angular_distance,
+           n.score, n.xm_flag, {GAIA_COLUMNS}
+    FROM gaiadr3.hipparcos2_neighbourhood AS n
+    JOIN gaiadr3.gaia_source AS g ON g.source_id = n.source_id
+    WHERE n.original_ext_source_id IN ({ids})
+    """
+    return query_tap(best_query, timeout), query_tap(neighbourhood_query, timeout)
+
+
+def number(row: dict, key: str):
+    value = row.get(key)
+    if value in (None, "", "null", "NULL"):
+        return None
+    try:
+        return float(value)
+    except (TypeError, ValueError):
+        return value
+
+
+def gaia_candidate(row: dict, distance_key: str, score_key: str | None = None) -> dict:
+    return {
+        "sourceId": row.get("source_id"),
+        "crossmatchAngularDistanceArcsec": number(row, distance_key),
+        "crossmatchScore": number(row, score_key) if score_key else None,
+        "gaiaDR3": {
+            "raDegAtReferenceEpoch": number(row, "ra"),
+            "decDegAtReferenceEpoch": number(row, "dec"),
+            "referenceEpoch": number(row, "ref_epoch"),
+            "pmRaMasPerYear": number(row, "pmra"),
+            "pmDecMasPerYear": number(row, "pmdec"),
+            "parallaxMas": number(row, "parallax"),
+            "radialVelocityKmPerSec": number(row, "radial_velocity"),
+            "gMagnitude": number(row, "phot_g_mean_mag"),
+            "ruwe": number(row, "ruwe"),
+            "astrometricParamsSolved": number(row, "astrometric_params_solved"),
+            "astrometricExcessNoiseMas": number(row, "astrometric_excess_noise"),
+            "astrometricExcessNoiseSignificance": number(row, "astrometric_excess_noise_sig"),
+            "visibilityPeriodsUsed": number(row, "visibility_periods_used"),
+            "duplicatedSource": number(row, "duplicated_source"),
+        },
+    }
 
 
 def main() -> None:
@@ -93,105 +99,75 @@ def main() -> None:
 
     reference = json.loads(args.reference.read_text(encoding="utf-8"))
     stars = reference["stars"]
-    rows = query_gaia(stars, args.timeout)
-    indexed = []
-    for row in rows:
-        pos = position_at_epoch(row)
-        if pos is not None:
-            indexed.append((row, *pos))
+    if len(stars) != 57 or any("hipNumber" not in star for star in stars):
+        raise RuntimeError("Expected exactly 57 Nautical Almanac stars with Hipparcos identifiers.")
+    best_rows, neighbourhood_rows = query_hipparcos_crossmatches(
+        [star["hipNumber"] for star in stars], args.timeout
+    )
 
-    by_star = defaultdict(list)
-    for star in stars:
-        target_ra, target_dec = float(star["raJ2000Deg"]), float(star["decJ2000Deg"])
-        for row, ra2000, dec2000, propagated in indexed:
-            distance = angular_separation_arcsec(target_ra, target_dec, ra2000, dec2000)
-            if distance <= 60.0:
-                by_star[star["nauticalAlmanacNumber"]].append((distance, row, ra2000, dec2000, propagated))
+    best_by_hip = {int(row["original_ext_source_id"]): row for row in best_rows}
+    neighbourhood_by_hip = defaultdict(list)
+    for row in neighbourhood_rows:
+        neighbourhood_by_hip[int(row["original_ext_source_id"])].append(row)
 
     results = []
     for star in stars:
-        candidates = sorted(by_star[star["nauticalAlmanacNumber"]], key=lambda item: item[0])
-        best = candidates[0] if candidates else None
-        second = candidates[1] if len(candidates) > 1 else None
-        if not best:
-            status = "not-found-within-60-arcsec"
+        hip = int(star["hipNumber"])
+        best = best_by_hip.get(hip)
+        neighbours = sorted(
+            neighbourhood_by_hip.get(hip, []),
+            key=lambda row: (number(row, "score") or 0, -(number(row, "angular_distance") or 0)),
+            reverse=True,
+        )
+        if best is None:
+            status = "no-gaia-hipparcos-crossmatch"
         else:
-            row = best[1]
-            astrometric_solution = value(row, "astrometric_params_solved")
-            has_full_astrometry = astrometric_solution in (31, 95) and best[4]
-            if second and second[0] - best[0] <= 1.0:
-                status = "ambiguous-nearby-sources"
-            elif not has_full_astrometry:
-                status = "source-found-without-full-astrometry"
-            elif best[0] < 1.0:
-                status = "sub-arcsecond-match"
-            elif best[0] < 5.0:
-                status = "strong-positional-match"
-            elif best[0] < 30.0:
-                status = "review-positional-match"
+            solution = number(best, "astrometric_params_solved")
+            full_astrometry = solution in (31, 95)
+            ruwe = number(best, "ruwe")
+            if len(neighbours) > 1:
+                status = "multiple-gaia-neighbours-review"
+            elif not full_astrometry:
+                status = "matched-two-parameter-only"
+            elif ruwe is not None and ruwe > 1.4:
+                status = "matched-astrometric-quality-review"
             else:
-                status = "weak-positional-match"
-
-        def candidate(item):
-            if item is None:
-                return None
-            distance, row, ra2000, dec2000, propagated = item
-            return {
-                "separationAtJ2000Arcsec": round(distance, 4),
-                "positionPropagatedToJ2000": propagated,
-                "sourceId": row.get("source_id"),
-                "gaiaDR3": {
-                    "raDegAtReferenceEpoch": value(row, "ra"),
-                    "decDegAtReferenceEpoch": value(row, "dec"),
-                    "referenceEpoch": value(row, "ref_epoch"),
-                    "propagatedRaJ2000Deg": round(ra2000, 10),
-                    "propagatedDecJ2000Deg": round(dec2000, 10),
-                    "pmRaMasPerYear": value(row, "pmra"),
-                    "pmDecMasPerYear": value(row, "pmdec"),
-                    "parallaxMas": value(row, "parallax"),
-                    "radialVelocityKmPerSec": value(row, "radial_velocity"),
-                    "gMagnitude": value(row, "phot_g_mean_mag"),
-                    "ruwe": value(row, "ruwe"),
-                    "astrometricParamsSolved": value(row, "astrometric_params_solved"),
-                    "astrometricExcessNoiseMas": value(row, "astrometric_excess_noise"),
-                    "astrometricExcessNoiseSignificance": value(row, "astrometric_excess_noise_sig"),
-                    "visibilityPeriodsUsed": value(row, "visibility_periods_used"),
-                    "duplicatedSource": value(row, "duplicated_source"),
-                },
-            }
+                status = "matched-full-astrometry"
 
         results.append({
             "nauticalAlmanacNumber": star["nauticalAlmanacNumber"],
-            "name": star["name"], "status": status,
-            "candidateCountWithin60Arcsec": len(candidates),
-            "best": candidate(best),
-            "second": candidate(second),
-            "additionalCandidates": [candidate(item) for item in candidates[2:5]],
+            "name": star["name"],
+            "hipNumber": hip,
+            "status": status,
+            "best": gaia_candidate(best, "angular_distance") if best else None,
+            "bestNeighbourCount": int(number(best, "number_of_neighbours") or 0) if best else 0,
+            "bestNeighbourFlag": number(best, "xm_flag") if best else None,
+            "neighbourhoodCandidates": [
+                gaia_candidate(row, "angular_distance", "score") for row in neighbours
+            ],
         })
 
     summary = {
         "total": len(results),
-        "withCandidateWithin60Arcsec": sum(bool(r["best"]) for r in results),
-        "fullAstrometrySubArcsecond": sum(r["status"] == "sub-arcsecond-match" for r in results),
-        "fullAstrometryStrongUnder5Arcsec": sum(r["status"] in ("sub-arcsecond-match", "strong-positional-match") for r in results),
-        "review5To30Arcsec": sum(r["status"] == "review-positional-match" for r in results),
-        "weak30To60Arcsec": sum(r["status"] == "weak-positional-match" for r in results),
-        "withoutFullAstrometry": sum(r["status"] == "source-found-without-full-astrometry" for r in results),
-        "ambiguous": sum(r["status"] == "ambiguous-nearby-sources" for r in results),
-        "noCandidate": sum(r["status"] == "not-found-within-60-arcsec" for r in results),
+        "withGaiaHipparcosBestNeighbour": sum(bool(r["best"]) for r in results),
+        "fullAstrometry": sum(r["status"] in ("matched-full-astrometry", "matched-astrometric-quality-review", "multiple-gaia-neighbours-review") and r["best"] is not None and r["best"]["gaiaDR3"]["astrometricParamsSolved"] in (31, 95) for r in results),
+        "twoParameterOnly": sum(r["status"] == "matched-two-parameter-only" for r in results),
+        "multipleNeighbourReview": sum(r["status"] == "multiple-gaia-neighbours-review" for r in results),
+        "qualityReview": sum(r["status"] == "matched-astrometric-quality-review" for r in results),
+        "noCrossmatch": sum(r["status"] == "no-gaia-hipparcos-crossmatch" for r in results),
     }
     report = {
-        "schemaVersion": 1,
-        "catalogue": "Gaia DR3 gaiadr3.gaia_source",
-        "catalogueEpoch": 2016.0,
-        "referenceEpoch": 2000.0,
-        "queryRows": len(rows),
-        "rowsWithUsablePositions": len(indexed),
-        "coneRadiusDeg": CONE_RADIUS_DEG,
-        "matchingRadiusArcsec": 60,
-        "method": "Query Gaia DR3 within 0.1 degree cones around the 57 J2000 reference positions. Where proper motions exist, propagate Gaia ra/dec from ref_epoch to J2000 with pmra (mu_alpha*cos(dec)) and pmdec; retain unpropagated candidates separately when proper motion is absent. Accept astrometric_params_solved 31 (five-parameter) and 95 (six-parameter) as full astrometric solutions. This is a candidate cross-match, not astrometric validation. Bright-star multiplicity and Gaia bright-end limitations require per-star review.",
-        "rights": "ESA Gaia DR3 official documentation describes the data as open and free to use provided credit is given to ESA/Gaia/DPAC. Verify applicable archive terms and attribution before bundling.",
+        "schemaVersion": 2,
+        "catalogue": "Gaia DR3",
+        "crossmatch": "gaiadr3.hipparcos2_best_neighbour + gaiadr3.hipparcos2_neighbourhood",
+        "referenceCatalogue": "Hipparcos identifiers for the exact 57 Nautical Almanac navigational stars",
+        "method": "Use Gaia DR3's official Hipparcos-2 cross-match tables rather than a blind positional cone search. This is a source-identification assessment. It does not establish that Gaia astrometry is accurate enough for navigation; per-star solution, multiplicity, RUWE and bright-star treatment still require review.",
+        "rights": "ESA Gaia DR3 official documentation describes Gaia data as open and free to use provided credit is given to ESA/Gaia/DPAC. Do not redistribute Hipparcos catalogue measurements; only retain Gaia DR3 astrometric fields and the minimum source identifiers required for traceability. Verify applicable archive terms before bundling.",
         "source": "https://gea.esac.esa.int/archive/documentation/GDR3/Miscellaneous/sec_credit_and_citation_instructions/",
+        "hipparcosCrossmatchSource": "https://gea.esac.esa.int/archive/documentation/GDR3/Gaia_archive/chap_datamodel/sec_dm_cross-matches/ssec_dm_hipparcos2_best_neighbour.html",
+        "stellariumHipListSource": reference["hipIdSource"],
+        "bestRowsRetrieved": len(best_rows),
+        "neighbourhoodRowsRetrieved": len(neighbourhood_rows),
         "summary": summary,
         "results": results,
     }
@@ -200,30 +176,32 @@ def main() -> None:
     (args.output_dir / "gaia-dr3-coverage.json").write_text(json.dumps(report, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
     with (args.output_dir / "gaia-dr3-coverage.csv").open("w", newline="", encoding="utf-8") as handle:
         writer = csv.writer(handle)
-        writer.writerow(["No.", "Navigational star", "Status", "Gaia DR3 source_id", "Separation J2000 (arcsec)", "G mag", "RUWE", "Astrometric solution", "PMRA (mas/yr)", "PMDec (mas/yr)", "Parallax (mas)", "Radial velocity (km/s)", "Visibility periods", "Candidates <60 arcsec"])
+        writer.writerow(["No.", "Navigational star", "HIP", "Status", "Gaia DR3 source_id", "Crossmatch distance (arcsec)", "G mag", "RUWE", "Astrometric solution", "PMRA (mas/yr)", "PMDec (mas/yr)", "Parallax (mas)", "Radial velocity (km/s)", "Best neighbour count", "Neighbourhood candidates"])
         for result in results:
             best = result["best"]
             gaia = best["gaiaDR3"] if best else {}
             writer.writerow([
-                result["nauticalAlmanacNumber"], result["name"], result["status"],
+                result["nauticalAlmanacNumber"], result["name"], result["hipNumber"], result["status"],
                 best.get("sourceId", "") if best else "",
-                best.get("separationAtJ2000Arcsec", "") if best else "",
-                gaia.get("gMagnitude", ""), gaia.get("ruwe", ""),
-                gaia.get("astrometricParamsSolved", ""), gaia.get("pmRaMasPerYear", ""),
-                gaia.get("pmDecMasPerYear", ""), gaia.get("parallaxMas", ""),
-                gaia.get("radialVelocityKmPerSec", ""), gaia.get("visibilityPeriodsUsed", ""),
-                result["candidateCountWithin60Arcsec"],
+                best.get("crossmatchAngularDistanceArcsec", "") if best else "",
+                gaia.get("gMagnitude", ""), gaia.get("ruwe", ""), gaia.get("astrometricParamsSolved", ""),
+                gaia.get("pmRaMasPerYear", ""), gaia.get("pmDecMasPerYear", ""), gaia.get("parallaxMas", ""),
+                gaia.get("radialVelocityKmPerSec", ""), result["bestNeighbourCount"],
+                len(result["neighbourhoodCandidates"]),
             ])
 
-    print(f"Gaia DR3 cone query rows: {len(rows)}; candidate rows with coordinates: {len(indexed)}")
+    print(f"Gaia DR3 Hipparcos best-neighbour rows: {len(best_rows)}")
+    print(f"Gaia DR3 Hipparcos neighbourhood rows: {len(neighbourhood_rows)}")
     print("Coverage summary:", json.dumps(summary, sort_keys=True))
     for result in results:
         best = result["best"]
         gaia = best["gaiaDR3"] if best else {}
-        print(f'{result["nauticalAlmanacNumber"]:02d} {result["name"]:<18} {result["status"]:<45} '
-              f'{str(best["sourceId"]) if best else "-":>19} '
-              f'{best["separationAtJ2000Arcsec"] if best else "-"} arcsec '
-              f'RUWE={gaia.get("ruwe", "-")}')
+        print(f'{result["nauticalAlmanacNumber"]:02d} {result["name"]:<18} HIP {result["hipNumber"]:>6} '
+              f'{result["status"]:<42} {best["sourceId"] if best else "-":>19} '
+              f'd={best["crossmatchAngularDistanceArcsec"] if best else "-"}" '
+              f'G={gaia.get("gMagnitude", "-")} RUWE={gaia.get("ruwe", "-")} '
+              f'astrometric_params_solved={gaia.get("astrometricParamsSolved", "-")}')
+
     print(f"Reports written to {args.output_dir}")
 
 
