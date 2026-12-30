@@ -57,6 +57,32 @@ jobs:
             done
           done
           python tools/ephemeris-spike/evaluate_interpolation.py $args --target-arcmin 0.05
+      - name: Generate long-range interpolation windows (2026–2050)
+        run: |
+          for year in $(seq 2026 2050); do
+            for month in 01 04 07 10; do
+              start="${year}-${month}-15"
+              for cadence in 5 60; do
+                python tools/ephemeris-spike/generate_sample.py \
+                  --start "$start" \
+                  --days 3 \
+                  --step-minutes "$cadence" \
+                  --output "/tmp/ephemeris-longrange-${year}-${month}-15-${cadence}m.json"
+              done
+            done
+          done
+      - name: Evaluate hourly interpolation over 2026–2050
+        run: |
+          args=""
+          for year in $(seq 2026 2050); do
+            for month in 01 04 07 10; do
+              args="$args --reference /tmp/ephemeris-longrange-${year}-${month}-15-5m.json"
+              args="$args --candidate /tmp/ephemeris-longrange-${year}-${month}-15-60m.json"
+            done
+          done
+          python tools/ephemeris-spike/evaluate_interpolation.py $args \
+            --target-arcmin 0.05 \
+            --output /tmp/ephemeris-interpolation-2026-2050.json
       - name: Validate seasonal samples and estimate compressed size
         run: |
           python - <<'PY'
@@ -138,4 +164,5 @@ jobs:
           path: |
             /tmp/ephemeris-seasonal-2026.json
             /tmp/ephemeris-interpolation-report.json
+            /tmp/ephemeris-interpolation-2026-2050.json
           retention-days: 3
