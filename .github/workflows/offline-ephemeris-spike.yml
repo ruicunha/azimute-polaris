@@ -73,6 +73,14 @@ jobs:
           print("Sample JSON: {:,} bytes; gzip: {:,} bytes.".format(len(raw), len(compressed)))
           print("Rough 25-year hourly gzip projection: {:.1f} MB (sample-based estimate only).".format(projected_gzip_mb))
           PY
+      - name: Compare selected sample instants with USNO (informational)
+        continue-on-error: true
+        run: |
+          python tools/ephemeris-spike/compare_usno.py \
+            --input /tmp/ephemeris-sample.json \
+            --latitude 38.7223 --longitude -9.1393 \
+            --instant "2026-01-01T12:00:00 UT1" \
+            --instant "2026-01-01T18:00:00 UT1"
       - name: Upload generated sample
         uses: actions/upload-artifact@v4
         with:
