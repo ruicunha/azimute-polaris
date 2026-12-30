@@ -23,11 +23,11 @@ To compare selected samples against USNO (requires an Internet connection and ma
 python tools/ephemeris-spike/compare_usno.py \
   --input /tmp/ephemeris-sample.json \
   --latitude 38.7223 --longitude -9.1393 \
-  --instant "2026-01-01T12:00:00 UT1" \
-  --instant "2026-01-01T18:00:00 UT1"
+  --instant "2026-01-01T12:30:00 UT1" \
+  --instant "2026-01-01T18:30:00 UT1"
 ```
 
-The comparison reports signed GHA/declination differences in arcminutes for bodies returned by both sources. USNO may omit bodies below its published visibility thresholds. The script does not impose an acceptance tolerance.
+The comparison interpolates between generated samples (including non-grid instants) and reports signed GHA/declination differences in arcminutes for bodies returned by both sources. USNO may omit bodies below its published visibility thresholds. The script does not impose an acceptance tolerance.
 
 ## Current sample contents
 
