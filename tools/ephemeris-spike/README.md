@@ -44,6 +44,20 @@ The check compares exact hourly samples, without interpolation, and expects agre
 
 Important: the compact edition credits SkyAlmanac/Skyfield as the source of its ephemerides. This is a published-table consistency check, **not an independent validation of Skyfield**. Its own disclaimer says not to rely on the publication for navigation. The official USNO publication description states that the official Nautical Almanac tabulates GHA/Dec hourly to 0.1′: https://aa.usno.navy.mil/publications/na.
 
+## Independent comparison with NOVAS / DE405
+
+A second 2026 reference extract is included in `nautical-almanac-2026-novas-sample.json`. It comes from Erik De Man's [2026 first-quarter Nautical Almanac](https://www.siranah.de/manuals/NAlm2026_1.pdf), page 1 (1 January). Its introduction states that the values were generated using USNO NOVAS C3.1 and JPL DE405, providing a different calculation path from Skyfield/DE440s.
+
+Run:
+
+```bash
+python tools/ephemeris-spike/compare_nautical_almanac.py \
+  --input /tmp/ephemeris-2026-01.json \
+  --reference tools/ephemeris-spike/nautical-almanac-2026-novas-sample.json
+```
+
+The sample contains six bodies at 00, 06, 12 and 18 UT (24 pairs, 48 GHA/Dec values). All values agree within the 0.1′ printed rounding allowance: maximum absolute differences are 0.0493′ GHA and 0.0487′ declination. This is a useful independent software/model cross-check (NOVAS C3.1 + DE405 versus Skyfield + DE440s), but the reference itself is explicitly for training/exercising only and carries no accuracy warranty. It is not suitable as a navigation authority. Both implementations also rely on JPL ephemeris data, though different releases.
+
 ## Current sample contents
 
 - Sun, Moon, Mercury, Venus, Mars, Jupiter and Saturn.
