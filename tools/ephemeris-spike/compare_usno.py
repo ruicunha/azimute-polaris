@@ -36,6 +36,8 @@ def interpolate_body(records: list[dict], body: str, requested_label: str) -> tu
     exact = next((row for row in rows if ut1_epoch(row["timeUt1"]) == target), None)
     if exact:
         return float(exact["ghaDeg"]), float(exact["declinationDeg"])
+    if target < ut1_epoch(rows[0]["timeUt1"]) or target > ut1_epoch(rows[-1]["timeUt1"]):
+        return None
 
     for first, second in zip(rows, rows[1:]):
         start = ut1_epoch(first["timeUt1"])
@@ -51,7 +53,7 @@ def interpolate_body(records: list[dict], body: str, requested_label: str) -> tu
                 float(second["declinationDeg"]) - float(first["declinationDeg"])
             ) * fraction
             return gha, dec
-    raise ValueError(f"Requested UT1 instant {requested_label} is outside sample coverage for {body}.")
+    raise ValueError(f"Unexpected gap while interpolating {body} at {requested_label}.")
 
 
 def main() -> None:
