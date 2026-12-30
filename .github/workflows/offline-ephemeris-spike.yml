@@ -157,6 +157,10 @@ jobs:
             --instant "2026-10-15T18:30:00 UT1" \
             --instant "2026-12-15T06:30:00 UT1" \
             --instant "2026-12-15T18:30:00 UT1"
+      - name: Evaluate the 57 navigational stars against Gaia DR3
+        run: |
+          python tools/ephemeris-spike/evaluate_gaia_dr3_coverage.py \
+            --output-dir /tmp/gaia-dr3-coverage
       - name: Upload generated seasonal sample
         uses: actions/upload-artifact@v4
         with:
@@ -165,4 +169,5 @@ jobs:
             /tmp/ephemeris-seasonal-2026.json
             /tmp/ephemeris-interpolation-report.json
             /tmp/ephemeris-interpolation-2026-2050.json
+            /tmp/gaia-dr3-coverage/
           retention-days: 3
