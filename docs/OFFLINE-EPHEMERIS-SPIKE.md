@@ -97,8 +97,8 @@ Reference fixture: `tools/ephemeris-spike/nautical-almanac-2026-novas-sample.jso
 Result against the generated hourly sample:
 
 - Maximum absolute GHA difference: **0.0493′**.
-- Maximum absolute declination difference: **0.0487′**.
-- All 24 body/time pairs (48 values) are within the 0.1′ table-rounding allowance.
+- Maximum absolute declination difference: **0.0501′**.
+- All 88 body/time pairs (176 values) are within the 0.1′ table-rounding allowance.
 - Comparison uses exact hourly samples; no interpolation is involved.
 
 This is a meaningful independent software/model cross-check: NOVAS C3.1 + DE405 versus Skyfield + DE440s. It is not a fully independent observational truth source: both use JPL planetary ephemerides, albeit different releases. The source author explicitly limits the publication to training/exercising and provides no accuracy warranty. It must not be used as a navigation authority.
@@ -127,7 +127,7 @@ The offline-ephemeris workflow runs both comparisons against the January 2026 ho
 
 ### Interpretation
 
-The independent NOVAS/DE405 comparison now gives evidence that the Skyfield/DE440s generated GHA and declination values agree with a separately implemented celestial-navigation almanac to the published 0.1′ precision at the selected instants. Because the printed data are rounded to 0.1′, this does not establish sub-0.1′ accuracy. More dates, all 24 hourly entries, additional bodies/stars, and ideally a separate official USNO/HMNAO sample should be included before setting production tolerances.
+The independent NOVAS/DE405 comparison now gives evidence that the Skyfield/DE440s generated GHA and declination values agree with a separately implemented celestial-navigation almanac to the published 0.1′ precision at the selected instants. The expanded sample covers two full lunar days (January and July) and four daily anchor times for the other five bodies on both dates. Because the printed data are rounded to 0.1′, this does not establish sub-0.1′ accuracy. Further dates and an official USNO/HMNAO sample would strengthen the evidence before production tolerances are fixed.
 
 ## Runtime interpolation primitive
 
