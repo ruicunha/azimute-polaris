@@ -109,6 +109,18 @@ Fixture: `tools/ephemeris-spike/nautical-almanac-2026-sample.json`.
 
 This is the 2026 compact edition from [TheNauticalAlmanac.com](https://thenauticalalmanac.com/TNACompact/2026_Nautical_Almanac_compact_version.pdf), daily pages for 1 January. It contains the same 24 selected values and produces the same rounding-level result (maximum absolute differences 0.0493′ GHA and 0.0487′ declination). However, its credits state that its ephemerides were generated using SkyAlmanac/Skyfield, so it is only a published-table consistency/regression check, not an independent validation.
 
+### Expanded full-day and seasonal comparison
+
+The independent reference fixture was expanded to include:
+
+- 1 January 2026: all 24 hourly Moon entries, plus the original 00/06/12/18 UT anchors for the other five bodies.
+- 15 July 2026: all 24 hourly Moon entries, plus 00/06/12/18 UT anchors for Sun, Venus, Mars, Jupiter and Saturn.
+- Total: **88 body/time pairs**, including 48 hourly lunar pairs over two very different parts of the year.
+
+The comparator accepts multiple generated datasets, rejects duplicate keys, and checks every reference row against its exact-hour Skyfield sample. No interpolation is involved in this table comparison. The CI job now supplies both the January and July generated month files.
+
+Source pages: [1 January 2026, PDF page 0](https://www.siranah.de/manuals/NAlm2026_1.pdf) and [15 July 2026, PDF page 14](https://www.siranah.de/manuals/NAlm2026_3.pdf). The source is NOVAS C3.1 / JPL DE405, with tabulated precision of 0.1′.
+
 ### CI
 
 The offline-ephemeris workflow runs both comparisons against the January 2026 hourly dataset and fails if any selected value exceeds the 0.1′ table-rounding allowance. Only small, attributed extracts are stored; neither complete almanac is copied into the repository.
