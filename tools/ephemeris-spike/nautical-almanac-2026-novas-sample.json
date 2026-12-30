@@ -292,8 +292,8 @@
     {
       "timeUt1": "2026-07-15T00:00:00 UT1",
       "body": "Saturn",
-      "ghaArcmin": 16648.9,
-      "declinationArcmin": 210.3
+      "ghaArcmin": 16706.8,
+      "declinationArcmin": 210.6
     },
     {
       "timeUt1": "2026-07-15T00:00:00 UT1",
@@ -358,8 +358,8 @@
     {
       "timeUt1": "2026-07-15T06:00:00 UT1",
       "body": "Saturn",
-      "ghaArcmin": 463.4,
-      "declinationArcmin": 210.4
+      "ghaArcmin": 521.3,
+      "declinationArcmin": 210.6
     },
     {
       "timeUt1": "2026-07-15T06:00:00 UT1",
@@ -424,8 +424,8 @@
     {
       "timeUt1": "2026-07-15T12:00:00 UT1",
       "body": "Saturn",
-      "ghaArcmin": 5877.9,
-      "declinationArcmin": 210.4
+      "ghaArcmin": 5935.8,
+      "declinationArcmin": 210.7
     },
     {
       "timeUt1": "2026-07-15T12:00:00 UT1",
@@ -497,7 +497,7 @@
       "timeUt1": "2026-07-15T18:00:00 UT1",
       "body": "Sun",
       "ghaArcmin": 5309.4,
-      "declinationArcmin": 1286.3
+      "declinationArcmin": 1285.9
     },
     {
       "timeUt1": "2026-07-15T18:00:00 UT1",
