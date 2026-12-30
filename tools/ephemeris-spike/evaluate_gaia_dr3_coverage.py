@@ -40,12 +40,14 @@ def value(row: dict, key: str):
         return raw
 
 
-def propagate_to_epoch(row: dict, epoch: float = 2000.0) -> tuple[float, float] | None:
+def position_at_epoch(row: dict, epoch: float = 2000.0) -> tuple[float, float, bool] | None:
     ra, dec = value(row, "ra"), value(row, "dec")
     ref_epoch = value(row, "ref_epoch")
     pmra, pmdec = value(row, "pmra"), value(row, "pmdec")
-    if None in (ra, dec, ref_epoch, pmra, pmdec):
+    if None in (ra, dec, ref_epoch):
         return None
+    if pmra is None or pmdec is None:
+        return ra, dec, False
     cos_dec = math.cos(math.radians(dec))
     if abs(cos_dec) < 1e-8:
         return None
@@ -54,7 +56,7 @@ def propagate_to_epoch(row: dict, epoch: float = 2000.0) -> tuple[float, float] 
     dec_epoch = dec + (pmdec / 3_600_000.0) * delta_years
     if not -90 <= dec_epoch <= 90:
         return None
-    return ra_epoch, dec_epoch
+    return ra_epoch, dec_epoch, True
 
 
 def query_gaia(stars: list[dict], timeout: int) -> list[dict]:
@@ -94,17 +96,17 @@ def main() -> None:
     rows = query_gaia(stars, args.timeout)
     indexed = []
     for row in rows:
-        pos = propagate_to_epoch(row)
+        pos = position_at_epoch(row)
         if pos is not None:
             indexed.append((row, *pos))
 
     by_star = defaultdict(list)
     for star in stars:
         target_ra, target_dec = float(star["raJ2000Deg"]), float(star["decJ2000Deg"])
-        for row, ra2000, dec2000 in indexed:
+        for row, ra2000, dec2000, propagated in indexed:
             distance = angular_separation_arcsec(target_ra, target_dec, ra2000, dec2000)
             if distance <= 60.0:
-                by_star[star["nauticalAlmanacNumber"]].append((distance, row, ra2000, dec2000))
+                by_star[star["nauticalAlmanacNumber"]].append((distance, row, ra2000, dec2000, propagated))
 
     results = []
     for star in stars:
@@ -116,11 +118,11 @@ def main() -> None:
         else:
             row = best[1]
             astrometric_solution = value(row, "astrometric_params_solved")
-            has_five_parameter_solution = astrometric_solution == 31
+            has_full_astrometry = astrometric_solution in (31, 95) and best[4]
             if second and second[0] - best[0] <= 1.0:
                 status = "ambiguous-nearby-sources"
-            elif not has_five_parameter_solution:
-                status = "source-found-without-five-parameter-solution"
+            elif not has_full_astrometry:
+                status = "source-found-without-full-astrometry"
             elif best[0] < 1.0:
                 status = "sub-arcsecond-match"
             elif best[0] < 5.0:
@@ -133,9 +135,10 @@ def main() -> None:
         def candidate(item):
             if item is None:
                 return None
-            distance, row, ra2000, dec2000 = item
+            distance, row, ra2000, dec2000, propagated = item
             return {
                 "separationAtJ2000Arcsec": round(distance, 4),
+                "positionPropagatedToJ2000": propagated,
                 "sourceId": row.get("source_id"),
                 "gaiaDR3": {
                     "raDegAtReferenceEpoch": value(row, "ra"),
@@ -169,11 +172,11 @@ def main() -> None:
     summary = {
         "total": len(results),
         "withCandidateWithin60Arcsec": sum(bool(r["best"]) for r in results),
-        "fiveParameterSubArcsecond": sum(r["status"] == "sub-arcsecond-match" for r in results),
-        "fiveParameterStrongUnder5Arcsec": sum(r["status"] in ("sub-arcsecond-match", "strong-positional-match") for r in results),
+        "fullAstrometrySubArcsecond": sum(r["status"] == "sub-arcsecond-match" for r in results),
+        "fullAstrometryStrongUnder5Arcsec": sum(r["status"] in ("sub-arcsecond-match", "strong-positional-match") for r in results),
         "review5To30Arcsec": sum(r["status"] == "review-positional-match" for r in results),
         "weak30To60Arcsec": sum(r["status"] == "weak-positional-match" for r in results),
-        "withoutFiveParameterSolution": sum(r["status"] == "source-found-without-five-parameter-solution" for r in results),
+        "withoutFullAstrometry": sum(r["status"] == "source-found-without-full-astrometry" for r in results),
         "ambiguous": sum(r["status"] == "ambiguous-nearby-sources" for r in results),
         "noCandidate": sum(r["status"] == "not-found-within-60-arcsec" for r in results),
     }
@@ -183,10 +186,10 @@ def main() -> None:
         "catalogueEpoch": 2016.0,
         "referenceEpoch": 2000.0,
         "queryRows": len(rows),
-        "rowsWithPropagatableAstrometry": len(indexed),
+        "rowsWithUsablePositions": len(indexed),
         "coneRadiusDeg": CONE_RADIUS_DEG,
         "matchingRadiusArcsec": 60,
-        "method": "Query Gaia DR3 within 0.1 degree cones around the 57 J2000 reference positions. Propagate Gaia ra/dec from ref_epoch to J2000 with pmra (mu_alpha*cos(dec)) and pmdec, then compare great-circle separations. This is a candidate cross-match, not astrometric validation. Bright-star multiplicity and Gaia bright-end limitations require per-star review.",
+        "method": "Query Gaia DR3 within 0.1 degree cones around the 57 J2000 reference positions. Where proper motions exist, propagate Gaia ra/dec from ref_epoch to J2000 with pmra (mu_alpha*cos(dec)) and pmdec; retain unpropagated candidates separately when proper motion is absent. Accept astrometric_params_solved 31 (five-parameter) and 95 (six-parameter) as full astrometric solutions. This is a candidate cross-match, not astrometric validation. Bright-star multiplicity and Gaia bright-end limitations require per-star review.",
         "rights": "ESA Gaia DR3 official documentation describes the data as open and free to use provided credit is given to ESA/Gaia/DPAC. Verify applicable archive terms and attribution before bundling.",
         "source": "https://gea.esac.esa.int/archive/documentation/GDR3/Miscellaneous/sec_credit_and_citation_instructions/",
         "summary": summary,
@@ -212,7 +215,7 @@ def main() -> None:
                 result["candidateCountWithin60Arcsec"],
             ])
 
-    print(f"Gaia DR3 cone query rows: {len(rows)}; rows with 5-parameter propagation: {len(indexed)}")
+    print(f"Gaia DR3 cone query rows: {len(rows)}; candidate rows with coordinates: {len(indexed)}")
     print("Coverage summary:", json.dumps(summary, sort_keys=True))
     for result in results:
         best = result["best"]
