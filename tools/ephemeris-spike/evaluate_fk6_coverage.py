@@ -112,6 +112,10 @@ def main() -> None:
             status = "not-found-within-60-arcsec"
         elif second and second[0] <= max_sep and second[0] - best[0] <= 1.0:
             status = "ambiguous-nearby-candidates"
+        elif not str(best[2].get("localid", "")).isdigit():
+            # A coordinate coincidence is not enough when the catalogue's
+            # primary identifier is non-standard; retain it for manual review.
+            status = "identifier-anomaly-review"
         elif best[0] < 1.0:
             status = "sub-arcsecond-match"
         elif best[0] < 5.0:
@@ -168,6 +172,8 @@ def main() -> None:
             "ambiguous": sum(r["status"] == "ambiguous-nearby-candidates" for r in results),
             "nameMatched": sum(bool(r["best"] and r["best"]["commonNameMatch"]) for r in results),
             "subArcsecond": sum(r["status"] == "sub-arcsecond-match" for r in results),
+            "confirmedPositionalMatches": sum(r["matched"] and r["status"] != "identifier-anomaly-review" for r in results),
+            "identifierAnomalies": sum(r["status"] == "identifier-anomaly-review" for r in results),
             "strongUnder5Arcsec": sum(r["status"] in ("sub-arcsecond-match", "strong-positional-match") for r in results),
             "review5To30Arcsec": sum(r["status"] == "review-positional-match" for r in results),
             "weak30To60Arcsec": sum(r["status"] == "weak-positional-match" for r in results),
