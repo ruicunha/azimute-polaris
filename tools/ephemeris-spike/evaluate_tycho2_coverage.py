@@ -6,6 +6,7 @@ import argparse
 import csv
 import io
 import json
+import math
 import time
 import urllib.error
 import urllib.parse
@@ -57,6 +58,17 @@ def number(row: dict, key: str):
         return value
 
 
+def cone_condition(star: dict, ra_column: str, dec_column: str, epoch: float) -> str:
+    ra = float(star["raJ2000Deg"])
+    dec = float(star["decJ2000Deg"])
+    if epoch != 2000.0:
+        years = epoch - 2000.0
+        cos_dec = max(1e-8, abs(math.cos(math.radians(dec))))
+        ra = (ra + float(star["referencePmRaMasYr"]) * years / 3_600_000.0 / cos_dec) % 360.0
+        dec = dec + float(star["referencePmDecMasYr"]) * years / 3_600_000.0
+    return f"1 = CONTAINS(POINT('ICRS', {ra_column}, {dec_column}), CIRCLE('ICRS', {ra:.10f}, {dec:.10f}, 0.050))"
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--reference", type=Path, default=Path("tools/ephemeris-spike/navigational-stars-57-reference.json"))
@@ -68,22 +80,24 @@ def main() -> None:
     stars = reference["stars"]
     if len(stars) != 57 or any("hipNumber" not in star for star in stars):
         raise RuntimeError("Expected exactly 57 Nautical Almanac stars with Hipparcos identifiers.")
-    hips = ",".join(str(int(star["hipNumber"])) for star in stars)
+    hip_set = {int(star["hipNumber"]) for star in stars}
+    main_cones = " OR ".join(cone_condition(star, "RAmdeg", "DEmdeg", 2000.0) for star in stars)
+    supplement_cones = " OR ".join(cone_condition(star, "RAdeg", "DEdeg", 1991.25) for star in stars)
 
     main_query = f"""
     SELECT HIP, TYC1, TYC2, TYC3, pflag, RAmdeg, DEmdeg, pmRA, pmDE,
            e_RAmdeg, e_DEmdeg, e_pmRA, e_pmDE, BTmag, VTmag, CCDM, posflg
     FROM "I/259/tyc2"
-    WHERE HIP IN ({hips})
+    WHERE ({main_cones})
     """
     supplement_query = f"""
     SELECT HIP, TYC1, TYC2, TYC3, flag, RAdeg, DEdeg, pmRA, pmDE,
            e_RAdeg, e_DEdeg, e_pmRA, e_pmDE, BTmag, VTmag, CCDM, mflag
     FROM "I/259/suppl_1"
-    WHERE HIP IN ({hips})
+    WHERE ({supplement_cones})
     """
-    main_rows = query_tap(main_query, args.timeout)
-    supplement_rows = query_tap(supplement_query, args.timeout)
+    main_rows = [row for row in query_tap(main_query, args.timeout) if row.get("HIP") and int(row["HIP"]) in hip_set]
+    supplement_rows = [row for row in query_tap(supplement_query, args.timeout) if row.get("HIP") and int(row["HIP"]) in hip_set]
 
     by_hip = defaultdict(list)
     for row in main_rows:
@@ -169,7 +183,7 @@ def main() -> None:
         "catalogue": "Tycho-2 (Hog et al. 2000), CDS I/259",
         "mainTable": "I/259/tyc2",
         "supplementTable": "I/259/suppl_1",
-        "method": "Exact HIP identifier lookup for the 57 official Nautical Almanac navigational stars. Main-catalogue positions are ICRS J2000.0 with proper motions in mas/year. Supplement-1 positions are at J1991.25 and must be propagated with their listed proper motions. Preserve pflag/posflg/CCDM for multiple-system interpretation.",
+        "method": "Spatially indexed VizieR TAP cone queries around the exact 57 J2000 star positions in Tycho-2 main catalogue and propagated J1991.25 positions in supplement-1; results are then filtered by the 57 HIP identifiers. Main-catalogue positions are ICRS J2000.0 with proper motions in mas/year. Supplement-1 positions are at J1991.25 and must be propagated with their listed proper motions. Preserve pflag/posflg/CCDM for multiple-system interpretation.",
         "rights": "Tycho-2 data redistribution with modification under BSD-2-Clause is supported by written permission from lead author Erik Høg (23 September 2015), reproduced in Debian's tycho2 source package copyright file. Use the original author-approved data and include the BSD-2-Clause notice and attribution. CDS's own VizieR access terms are separate; do not treat a CDS-hosted copy as automatically re-licensed.",
         "rightsSources": [
             "https://sources.debian.org/src/tycho2/2-5/debian/copyright",
