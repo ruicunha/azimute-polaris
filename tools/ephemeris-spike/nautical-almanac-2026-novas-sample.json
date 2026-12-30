@@ -1,0 +1,539 @@
+{
+  "schemaVersion": 1,
+  "title": "Nautical Almanac 2026 — selected full-day lunar and seasonal samples, NOVAS/DE405",
+  "source": "Erik De Man, Nautical Almanac 2026, 1st-quarter daily pages, page 1 (2026-01-01)",
+  "sourceUrl": "https://www.siranah.de/manuals/NAlm2026_1.pdf",
+  "sourceNotes": "Selected hourly GHA/Dec entries from the daily pages for 1 January and 15 July 2026. Full 24-hour Moon series on both dates; Sun, Venus, Mars, Jupiter and Saturn at 00, 06, 12 and 18 UT on 15 July, plus original 1 January anchor values. The publication states it was generated with NOVAS C3.1 (USNO) and JPL DE405, not Skyfield. The author limits use to training/exercising and gives no warranty. Printed precision: 0.1 arcminute.",
+  "timeConvention": "The source labels its tabulated time UT. For comparison with the generator's UT1 grid, the source's integral UT hours are treated as UT1. The source lists Delta-T as 69.1 seconds for January and 69.0 seconds for July.",
+  "printedResolutionArcmin": 0.1,
+  "records": [
+    {
+      "timeUt1": "2026-01-01T00:00:00 UT1",
+      "body": "Jupiter",
+      "ghaArcmin": 20852.3,
+      "declinationArcmin": 1318.7
+    },
+    {
+      "timeUt1": "2026-01-01T00:00:00 UT1",
+      "body": "Mars",
+      "ghaArcmin": 10607,
+      "declinationArcmin": -1423.2
+    },
+    {
+      "timeUt1": "2026-01-01T00:00:00 UT1",
+      "body": "Moon",
+      "ghaArcmin": 2204.5,
+      "declinationArcmin": 1584.2
+    },
+    {
+      "timeUt1": "2026-01-01T00:00:00 UT1",
+      "body": "Saturn",
+      "ghaArcmin": 6196.9,
+      "declinationArcmin": -215.8
+    },
+    {
+      "timeUt1": "2026-01-01T00:00:00 UT1",
+      "body": "Sun",
+      "ghaArcmin": 10750.1,
+      "declinationArcmin": -1381
+    },
+    {
+      "timeUt1": "2026-01-01T00:00:00 UT1",
+      "body": "Venus",
+      "ghaArcmin": 10836.3,
+      "declinationArcmin": -1417.3
+    },
+    {
+      "timeUt1": "2026-01-01T01:00:00 UT1",
+      "body": "Moon",
+      "ghaArcmin": 3066,
+      "declinationArcmin": 1590.9
+    },
+    {
+      "timeUt1": "2026-01-01T02:00:00 UT1",
+      "body": "Moon",
+      "ghaArcmin": 3927.3,
+      "declinationArcmin": 1597.4
+    },
+    {
+      "timeUt1": "2026-01-01T03:00:00 UT1",
+      "body": "Moon",
+      "ghaArcmin": 4788.6,
+      "declinationArcmin": 1603.7
+    },
+    {
+      "timeUt1": "2026-01-01T04:00:00 UT1",
+      "body": "Moon",
+      "ghaArcmin": 5649.7,
+      "declinationArcmin": 1609.8
+    },
+    {
+      "timeUt1": "2026-01-01T05:00:00 UT1",
+      "body": "Moon",
+      "ghaArcmin": 6510.8,
+      "declinationArcmin": 1615.7
+    },
+    {
+      "timeUt1": "2026-01-01T06:00:00 UT1",
+      "body": "Jupiter",
+      "ghaArcmin": 4669.1,
+      "declinationArcmin": 1319.1
+    },
+    {
+      "timeUt1": "2026-01-01T06:00:00 UT1",
+      "body": "Mars",
+      "ghaArcmin": 16009.2,
+      "declinationArcmin": -1422.2
+    },
+    {
+      "timeUt1": "2026-01-01T06:00:00 UT1",
+      "body": "Moon",
+      "ghaArcmin": 7371.8,
+      "declinationArcmin": 1621.5
+    },
+    {
+      "timeUt1": "2026-01-01T06:00:00 UT1",
+      "body": "Saturn",
+      "ghaArcmin": 11610.9,
+      "declinationArcmin": -215.4
+    },
+    {
+      "timeUt1": "2026-01-01T06:00:00 UT1",
+      "body": "Sun",
+      "ghaArcmin": 16148.3,
+      "declinationArcmin": -1379.8
+    },
+    {
+      "timeUt1": "2026-01-01T06:00:00 UT1",
+      "body": "Venus",
+      "ghaArcmin": 16230.5,
+      "declinationArcmin": -1416.6
+    },
+    {
+      "timeUt1": "2026-01-01T07:00:00 UT1",
+      "body": "Moon",
+      "ghaArcmin": 8232.7,
+      "declinationArcmin": 1627
+    },
+    {
+      "timeUt1": "2026-01-01T08:00:00 UT1",
+      "body": "Moon",
+      "ghaArcmin": 9093.5,
+      "declinationArcmin": 1632.3
+    },
+    {
+      "timeUt1": "2026-01-01T09:00:00 UT1",
+      "body": "Moon",
+      "ghaArcmin": 9954.3,
+      "declinationArcmin": 1637.4
+    },
+    {
+      "timeUt1": "2026-01-01T10:00:00 UT1",
+      "body": "Moon",
+      "ghaArcmin": 10814.9,
+      "declinationArcmin": 1642.3
+    },
+    {
+      "timeUt1": "2026-01-01T11:00:00 UT1",
+      "body": "Moon",
+      "ghaArcmin": 11675.6,
+      "declinationArcmin": 1647
+    },
+    {
+      "timeUt1": "2026-01-01T12:00:00 UT1",
+      "body": "Jupiter",
+      "ghaArcmin": 10086,
+      "declinationArcmin": 1319.4
+    },
+    {
+      "timeUt1": "2026-01-01T12:00:00 UT1",
+      "body": "Mars",
+      "ghaArcmin": 21411.5,
+      "declinationArcmin": -1421.2
+    },
+    {
+      "timeUt1": "2026-01-01T12:00:00 UT1",
+      "body": "Moon",
+      "ghaArcmin": 12536.1,
+      "declinationArcmin": 1651.4
+    },
+    {
+      "timeUt1": "2026-01-01T12:00:00 UT1",
+      "body": "Saturn",
+      "ghaArcmin": 17024.9,
+      "declinationArcmin": -215
+    },
+    {
+      "timeUt1": "2026-01-01T12:00:00 UT1",
+      "body": "Sun",
+      "ghaArcmin": 21546.5,
+      "declinationArcmin": -1378.6
+    },
+    {
+      "timeUt1": "2026-01-01T12:00:00 UT1",
+      "body": "Venus",
+      "ghaArcmin": 24.7,
+      "declinationArcmin": -1415.7
+    },
+    {
+      "timeUt1": "2026-01-01T13:00:00 UT1",
+      "body": "Moon",
+      "ghaArcmin": 13396.6,
+      "declinationArcmin": 1655.7
+    },
+    {
+      "timeUt1": "2026-01-01T14:00:00 UT1",
+      "body": "Moon",
+      "ghaArcmin": 14257,
+      "declinationArcmin": 1659.8
+    },
+    {
+      "timeUt1": "2026-01-01T15:00:00 UT1",
+      "body": "Moon",
+      "ghaArcmin": 15117.3,
+      "declinationArcmin": 1663.6
+    },
+    {
+      "timeUt1": "2026-01-01T16:00:00 UT1",
+      "body": "Moon",
+      "ghaArcmin": 15977.6,
+      "declinationArcmin": 1667.3
+    },
+    {
+      "timeUt1": "2026-01-01T17:00:00 UT1",
+      "body": "Moon",
+      "ghaArcmin": 16837.9,
+      "declinationArcmin": 1670.7
+    },
+    {
+      "timeUt1": "2026-01-01T18:00:00 UT1",
+      "body": "Jupiter",
+      "ghaArcmin": 15502.9,
+      "declinationArcmin": 1319.8
+    },
+    {
+      "timeUt1": "2026-01-01T18:00:00 UT1",
+      "body": "Mars",
+      "ghaArcmin": 5213.8,
+      "declinationArcmin": -1420.1
+    },
+    {
+      "timeUt1": "2026-01-01T18:00:00 UT1",
+      "body": "Moon",
+      "ghaArcmin": 17698.1,
+      "declinationArcmin": 1673.9
+    },
+    {
+      "timeUt1": "2026-01-01T18:00:00 UT1",
+      "body": "Saturn",
+      "ghaArcmin": 838.9,
+      "declinationArcmin": -214.6
+    },
+    {
+      "timeUt1": "2026-01-01T18:00:00 UT1",
+      "body": "Sun",
+      "ghaArcmin": 5344.8,
+      "declinationArcmin": -1377.3
+    },
+    {
+      "timeUt1": "2026-01-01T18:00:00 UT1",
+      "body": "Venus",
+      "ghaArcmin": 5418.9,
+      "declinationArcmin": -1414.9
+    },
+    {
+      "timeUt1": "2026-01-01T19:00:00 UT1",
+      "body": "Moon",
+      "ghaArcmin": 18558.2,
+      "declinationArcmin": 1676.9
+    },
+    {
+      "timeUt1": "2026-01-01T20:00:00 UT1",
+      "body": "Moon",
+      "ghaArcmin": 19418.3,
+      "declinationArcmin": 1679.7
+    },
+    {
+      "timeUt1": "2026-01-01T21:00:00 UT1",
+      "body": "Moon",
+      "ghaArcmin": 20278.4,
+      "declinationArcmin": 1682.2
+    },
+    {
+      "timeUt1": "2026-01-01T22:00:00 UT1",
+      "body": "Moon",
+      "ghaArcmin": 21138.5,
+      "declinationArcmin": 1684.6
+    },
+    {
+      "timeUt1": "2026-01-01T23:00:00 UT1",
+      "body": "Moon",
+      "ghaArcmin": 398.5,
+      "declinationArcmin": 1686.7
+    },
+    {
+      "timeUt1": "2026-07-15T00:00:00 UT1",
+      "body": "Jupiter",
+      "ghaArcmin": 10035.1,
+      "declinationArcmin": 1192.9
+    },
+    {
+      "timeUt1": "2026-07-15T00:00:00 UT1",
+      "body": "Mars",
+      "ghaArcmin": 13378.7,
+      "declinationArcmin": 1321.2
+    },
+    {
+      "timeUt1": "2026-07-15T00:00:00 UT1",
+      "body": "Moon",
+      "ghaArcmin": 10150.5,
+      "declinationArcmin": 1346.6
+    },
+    {
+      "timeUt1": "2026-07-15T00:00:00 UT1",
+      "body": "Saturn",
+      "ghaArcmin": 16706.8,
+      "declinationArcmin": 210.6
+    },
+    {
+      "timeUt1": "2026-07-15T00:00:00 UT1",
+      "body": "Sun",
+      "ghaArcmin": 10710.6,
+      "declinationArcmin": 1293.1
+    },
+    {
+      "timeUt1": "2026-07-15T00:00:00 UT1",
+      "body": "Venus",
+      "ghaArcmin": 8087.4,
+      "declinationArcmin": 628.1
+    },
+    {
+      "timeUt1": "2026-07-15T01:00:00 UT1",
+      "body": "Moon",
+      "ghaArcmin": 11014.5,
+      "declinationArcmin": 1335.5
+    },
+    {
+      "timeUt1": "2026-07-15T02:00:00 UT1",
+      "body": "Moon",
+      "ghaArcmin": 11878.7,
+      "declinationArcmin": 1324.2
+    },
+    {
+      "timeUt1": "2026-07-15T03:00:00 UT1",
+      "body": "Moon",
+      "ghaArcmin": 12743,
+      "declinationArcmin": 1312.8
+    },
+    {
+      "timeUt1": "2026-07-15T04:00:00 UT1",
+      "body": "Moon",
+      "ghaArcmin": 13607.4,
+      "declinationArcmin": 1301.2
+    },
+    {
+      "timeUt1": "2026-07-15T05:00:00 UT1",
+      "body": "Moon",
+      "ghaArcmin": 14471.9,
+      "declinationArcmin": 1289.5
+    },
+    {
+      "timeUt1": "2026-07-15T06:00:00 UT1",
+      "body": "Jupiter",
+      "ghaArcmin": 15446.4,
+      "declinationArcmin": 1192.2
+    },
+    {
+      "timeUt1": "2026-07-15T06:00:00 UT1",
+      "body": "Mars",
+      "ghaArcmin": 18782.3,
+      "declinationArcmin": 1322.8
+    },
+    {
+      "timeUt1": "2026-07-15T06:00:00 UT1",
+      "body": "Moon",
+      "ghaArcmin": 15336.6,
+      "declinationArcmin": 1277.7
+    },
+    {
+      "timeUt1": "2026-07-15T06:00:00 UT1",
+      "body": "Saturn",
+      "ghaArcmin": 521.3,
+      "declinationArcmin": 210.6
+    },
+    {
+      "timeUt1": "2026-07-15T06:00:00 UT1",
+      "body": "Sun",
+      "ghaArcmin": 16110.2,
+      "declinationArcmin": 1290.7
+    },
+    {
+      "timeUt1": "2026-07-15T06:00:00 UT1",
+      "body": "Venus",
+      "ghaArcmin": 13486.9,
+      "declinationArcmin": 621.2
+    },
+    {
+      "timeUt1": "2026-07-15T07:00:00 UT1",
+      "body": "Moon",
+      "ghaArcmin": 16201.4,
+      "declinationArcmin": 1265.8
+    },
+    {
+      "timeUt1": "2026-07-15T08:00:00 UT1",
+      "body": "Moon",
+      "ghaArcmin": 17066.4,
+      "declinationArcmin": 1253.7
+    },
+    {
+      "timeUt1": "2026-07-15T09:00:00 UT1",
+      "body": "Moon",
+      "ghaArcmin": 17931.5,
+      "declinationArcmin": 1241.5
+    },
+    {
+      "timeUt1": "2026-07-15T10:00:00 UT1",
+      "body": "Moon",
+      "ghaArcmin": 18796.7,
+      "declinationArcmin": 1229.1
+    },
+    {
+      "timeUt1": "2026-07-15T11:00:00 UT1",
+      "body": "Moon",
+      "ghaArcmin": 19662,
+      "declinationArcmin": 1216.7
+    },
+    {
+      "timeUt1": "2026-07-15T12:00:00 UT1",
+      "body": "Jupiter",
+      "ghaArcmin": 20857.8,
+      "declinationArcmin": 1191.4
+    },
+    {
+      "timeUt1": "2026-07-15T12:00:00 UT1",
+      "body": "Mars",
+      "ghaArcmin": 2586,
+      "declinationArcmin": 1324.4
+    },
+    {
+      "timeUt1": "2026-07-15T12:00:00 UT1",
+      "body": "Moon",
+      "ghaArcmin": 20527.5,
+      "declinationArcmin": 1204.1
+    },
+    {
+      "timeUt1": "2026-07-15T12:00:00 UT1",
+      "body": "Saturn",
+      "ghaArcmin": 5935.8,
+      "declinationArcmin": 210.7
+    },
+    {
+      "timeUt1": "2026-07-15T12:00:00 UT1",
+      "body": "Sun",
+      "ghaArcmin": 21509.8,
+      "declinationArcmin": 1288.3
+    },
+    {
+      "timeUt1": "2026-07-15T12:00:00 UT1",
+      "body": "Venus",
+      "ghaArcmin": 18886.5,
+      "declinationArcmin": 614.3
+    },
+    {
+      "timeUt1": "2026-07-15T13:00:00 UT1",
+      "body": "Moon",
+      "ghaArcmin": 21393.1,
+      "declinationArcmin": 1191.4
+    },
+    {
+      "timeUt1": "2026-07-15T14:00:00 UT1",
+      "body": "Moon",
+      "ghaArcmin": 658.8,
+      "declinationArcmin": 1178.6
+    },
+    {
+      "timeUt1": "2026-07-15T15:00:00 UT1",
+      "body": "Moon",
+      "ghaArcmin": 1524.7,
+      "declinationArcmin": 1165.7
+    },
+    {
+      "timeUt1": "2026-07-15T16:00:00 UT1",
+      "body": "Moon",
+      "ghaArcmin": 2390.7,
+      "declinationArcmin": 1152.7
+    },
+    {
+      "timeUt1": "2026-07-15T17:00:00 UT1",
+      "body": "Moon",
+      "ghaArcmin": 3256.8,
+      "declinationArcmin": 1139.6
+    },
+    {
+      "timeUt1": "2026-07-15T18:00:00 UT1",
+      "body": "Jupiter",
+      "ghaArcmin": 4669.2,
+      "declinationArcmin": 1190.7
+    },
+    {
+      "timeUt1": "2026-07-15T18:00:00 UT1",
+      "body": "Mars",
+      "ghaArcmin": 7989.6,
+      "declinationArcmin": 1326
+    },
+    {
+      "timeUt1": "2026-07-15T18:00:00 UT1",
+      "body": "Moon",
+      "ghaArcmin": 4123.1,
+      "declinationArcmin": 1126.3
+    },
+    {
+      "timeUt1": "2026-07-15T18:00:00 UT1",
+      "body": "Saturn",
+      "ghaArcmin": 11350.3,
+      "declinationArcmin": 210.7
+    },
+    {
+      "timeUt1": "2026-07-15T18:00:00 UT1",
+      "body": "Sun",
+      "ghaArcmin": 5309.4,
+      "declinationArcmin": 1285.9
+    },
+    {
+      "timeUt1": "2026-07-15T18:00:00 UT1",
+      "body": "Venus",
+      "ghaArcmin": 2686,
+      "declinationArcmin": 607.4
+    },
+    {
+      "timeUt1": "2026-07-15T19:00:00 UT1",
+      "body": "Moon",
+      "ghaArcmin": 4989.5,
+      "declinationArcmin": 1113
+    },
+    {
+      "timeUt1": "2026-07-15T20:00:00 UT1",
+      "body": "Moon",
+      "ghaArcmin": 5856,
+      "declinationArcmin": 1099.5
+    },
+    {
+      "timeUt1": "2026-07-15T21:00:00 UT1",
+      "body": "Moon",
+      "ghaArcmin": 6722.7,
+      "declinationArcmin": 1086
+    },
+    {
+      "timeUt1": "2026-07-15T22:00:00 UT1",
+      "body": "Moon",
+      "ghaArcmin": 7589.4,
+      "declinationArcmin": 1072.4
+    },
+    {
+      "timeUt1": "2026-07-15T23:00:00 UT1",
+      "body": "Moon",
+      "ghaArcmin": 8456.3,
+      "declinationArcmin": 1058.6
+    }
+  ]
+}

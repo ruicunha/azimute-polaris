@@ -1,0 +1,35 @@
+name: FK6 navigational star coverage
+
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - "tools/ephemeris-spike/navigational-stars-57-reference.json"
+      - "tools/ephemeris-spike/evaluate_fk6_coverage.py"
+      - ".github/workflows/fk6-coverage.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  crossmatch:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Cross-match 57 navigational stars against GAVO FK6
+        run: |
+          python tools/ephemeris-spike/evaluate_fk6_coverage.py \
+            --output-dir artifacts/fk6-coverage
+      - name: Upload FK6 coverage matrix
+        uses: actions/upload-artifact@v4
+        with:
+          name: fk6-navigational-star-coverage
+          path: artifacts/fk6-coverage/
+          retention-days: 30

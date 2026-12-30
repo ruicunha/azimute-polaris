@@ -78,6 +78,57 @@ The CI feasibility job also compared values interpolated from the hourly sample 
 
 These are preliminary differences between two calculation paths, not accepted tolerances or proof of navigational accuracy. Only two off-grid instants on one date were tested, and USNO's response is visibility-filtered. More dates, body geometries, sample cadences and independent published almanac references are required. A 10-minute grid would multiply the record count by roughly six and is unlikely to be appropriate as a uniform cadence for every body. The likely next optimisation is per-body sampling cadence plus month/year chunking, with a binary/columnar representation considered if JSON overhead proves excessive.
 
+## 2026 Nautical Almanac comparisons
+
+Two 1 January 2026 table samples are retained and compared with exact-hour Skyfield/DE440s samples by `tools/ephemeris-spike/compare_nautical_almanac.py`.
+
+### 1. Independent NOVAS / DE405 reference
+
+Reference fixture: `tools/ephemeris-spike/nautical-almanac-2026-novas-sample.json`.
+
+- Publication: [Erik De Man, Nautical Almanac 2026, first-quarter daily pages](https://www.siranah.de/manuals/NAlm2026_1.pdf), page 1 (1 January 2026).
+- The publication explicitly states it was generated with **NOVAS C3.1 (USNO)** and **JPL DE405**, not Skyfield.
+- Selected hours: 00, 06, 12 and 18 UT.
+- Bodies: Sun, Moon, Venus, Mars, Jupiter and Saturn.
+- Quantities: GHA and declination; 24 body/time pairs and 48 scalar comparisons.
+- Printed precision: 0.1 arcminute; pass threshold is half the final printed unit (0.05′ plus 0.001′ numerical allowance).
+- The source lists January Delta-T as 69.1 seconds. Skyfield's built-in value at 00:00 UT1 is 69.095508 seconds (difference 0.004492 seconds). The source labels the daily-page time as UT; the comparison interprets the integral nautical-almanac UT hours as UT1.
+
+Result against the generated hourly sample:
+
+- Maximum absolute GHA difference: **0.0493′**.
+- Maximum absolute declination difference: **0.0501′**.
+- All 88 body/time pairs (176 values) are within the 0.1′ table-rounding allowance.
+- Comparison uses exact hourly samples; no interpolation is involved.
+
+This is a meaningful independent software/model cross-check: NOVAS C3.1 + DE405 versus Skyfield + DE440s. It is not a fully independent observational truth source: both use JPL planetary ephemerides, albeit different releases. The source author explicitly limits the publication to training/exercising and provides no accuracy warranty. It must not be used as a navigation authority.
+
+### 2. Published-table consistency reference using Skyfield
+
+Fixture: `tools/ephemeris-spike/nautical-almanac-2026-sample.json`.
+
+This is the 2026 compact edition from [TheNauticalAlmanac.com](https://thenauticalalmanac.com/TNACompact/2026_Nautical_Almanac_compact_version.pdf), daily pages for 1 January. It contains the same 24 selected values and produces the same rounding-level result (maximum absolute differences 0.0493′ GHA and 0.0487′ declination). However, its credits state that its ephemerides were generated using SkyAlmanac/Skyfield, so it is only a published-table consistency/regression check, not an independent validation.
+
+### Expanded full-day and seasonal comparison
+
+The independent reference fixture was expanded to include:
+
+- 1 January 2026: all 24 hourly Moon entries, plus the original 00/06/12/18 UT anchors for the other five bodies.
+- 15 July 2026: all 24 hourly Moon entries, plus 00/06/12/18 UT anchors for Sun, Venus, Mars, Jupiter and Saturn.
+- Total: **88 body/time pairs**, including 48 hourly lunar pairs over two very different parts of the year.
+
+The comparator accepts multiple generated datasets, rejects duplicate keys, and checks every reference row against its exact-hour Skyfield sample. No interpolation is involved in this table comparison. The CI job now supplies both the January and July generated month files.
+
+Source pages: [1 January 2026, PDF page 0](https://www.siranah.de/manuals/NAlm2026_1.pdf) and [15 July 2026, PDF page 14](https://www.siranah.de/manuals/NAlm2026_3.pdf). The source is NOVAS C3.1 / JPL DE405, with tabulated precision of 0.1′.
+
+### CI
+
+The offline-ephemeris workflow runs both comparisons against the January 2026 hourly dataset and fails if any selected value exceeds the 0.1′ table-rounding allowance. Only small, attributed extracts are stored; neither complete almanac is copied into the repository.
+
+### Interpretation
+
+The independent NOVAS/DE405 comparison now gives evidence that the Skyfield/DE440s generated GHA and declination values agree with a separately implemented celestial-navigation almanac to the published 0.1′ precision at the selected instants. The expanded sample covers two full lunar days (January and July) and four daily anchor times for the other five bodies on both dates. Because the printed data are rounded to 0.1′, this does not establish sub-0.1′ accuracy. Further dates and an official USNO/HMNAO sample would strengthen the evidence before production tolerances are fixed.
+
 ## Runtime interpolation primitive
 
 `src/services/astronomy/ephemeris-dataset.ts` defines a provider-neutral sample shape and an interpolation function that:
@@ -90,14 +141,51 @@ These are preliminary differences between two calculation paths, not accepted to
 
 The current default maximum interpolation gap is two hours, only as a conservative spike default. It is not an approved production cadence or accuracy claim.
 
+## Interpolation cadence experiment
+
+The CI job now measures interpolation error independently of absolute ephemeris accuracy. For each of five seasonal windows (15 January, 15 April, 15 July, 15 October and 15 December 2026), it generates a direct 5-minute Skyfield/DE440s reference grid over three days and candidate grids at 60, 30, 15 and 10 minutes. Linear interpolation uses the shortest angular arc for GHA. Every candidate is compared only at reference instants that are not already present in that candidate grid.
+
+The engineering target for this experiment is **0.05 arcminute maximum absolute error in both GHA and declination**. This is a conservative interpolation budget relative to the 0.1′ display/table resolution; it is not a claim about absolute astronomical accuracy.
+
+Results across all five windows:
+
+| Candidate cadence | Maximum GHA error | Maximum Dec error | Worst body |
+|---|---:|---:|---|
+| 60 minutes | 0.0165′ | 0.0179′ | Moon |
+| 30 minutes | 0.0041′ | 0.0045′ | Moon |
+| 15 minutes | 0.0009′ | 0.0010′ | Moon |
+| 10 minutes | 0.0005′ | 0.0005′ | Moon |
+
+The 60-minute grid passed the 0.05′ target for **all seven bodies**. The hourly test includes 3,960 off-grid comparison points per body across the five windows. The Moon is the limiting body; the Sun and planets show substantially smaller interpolation errors. Distance interpolation was also measured, with the Moon's maximum relative error at hourly cadence below 0.8 ppm in these windows.
+
+### Cadence decision (provisional)
+
+A uniform **60-minute cadence is sufficient for the tested 2026 windows**. These measurements do not justify body-specific cadences: reducing the Moon to 30/15 minutes would reduce an already small interpolation error without a demonstrated navigation benefit, while increasing data volume and complexity. Keep the 60-minute cadence as the baseline for the next feasibility stage.
+
+Important scope: this compares interpolation against denser samples from the **same Skyfield/DE440s model**. It isolates interpolation error; it does not independently validate the underlying ephemeris, Delta-T model, star data, or derived Hc/Zn. The five three-day windows are seasonal coverage, not exhaustive coverage of the proposed 2026–2050 range. Before production adoption, extend the cadence test across the full supported date range and include additional dates around lunar/planetary extrema and GHA wrap boundaries.
+
+The CI run uploads the compact seasonal sample and interpolation report as the `offline-ephemeris-seasonal-sample` artifact (short retention).
+
+## FK6 coverage of the 57 navigational stars
+
+The reproducible cross-match in `tools/ephemeris-spike/evaluate_fk6_coverage.py` queried the complete 4,150-row GAVO `fk6.fk6join` table and compared its published J2000 coordinates with the 57-star reference positions.
+
+**Result: 20 clear positional matches, one coordinate match with an identifier anomaly, and 36 stars not present within the 60-arcsecond search radius.** The 20 clear matches are all within 0.026 arcseconds of the J2000 seed positions. This is a catalogue cross-identification result, not independent accuracy validation: both sources use Hipparcos-based astrometry.
+
+Rigil Kentaurus is a special case: the nearest FK6 position is within 0.005 arcseconds, but the record uses non-standard FK6 identifier `XXX1` and HIP number `118320`; independent identification gives Alpha Centauri A as HIP 71683. It remains unresolved and is not counted among the 20 clear matches.
+
+The full 57-row matrix, matching method, source provenance and interpretation are recorded in [FK6 coverage of the 57 Nautical Almanac navigational stars](FK6-NAVIGATIONAL-STAR-COVERAGE.md). The machine-readable JSON/CSV detail is also uploaded as the `fk6-navigational-star-coverage` workflow artifact.
+
+**Decision:** FK6 is a useful supplementary CC0 source for the clear matches, subject to solution and multiplicity review, but it is not a viable sole source for the complete 57-star catalogue. Continue evaluating a permissively redistributable catalogue with full 57-star coverage. The GAVO table declares CC0 1.0; its catalogue metadata explains the 4,150-star coverage and SI/STP/LTP solution limits.
+
 ## Next experiments
 
-1. Extend the size experiment across representative months/seasons and record generation time/cache requirements; compare hourly, 30-minute and body-specific cadences.
+1. Extend the 60-minute interpolation test across the complete proposed 2026–2050 range, including dates around lunar/planetary extrema and GHA wrap boundaries; retain per-body diagnostics.
 2. Expand the off-grid USNO comparisons across dates, body classes, GHA wrap and representative lunar motion; record actual deltas and compare them with independent published Nautical Almanac examples.
 3. Investigate Skyfield's Delta-T model for 2026–2050 and quantify its effect on GHA. Decide what offline Earth-orientation assumptions can be responsibly documented.
 4. Identify a traceable, redistributable Hipparcos-based star catalogue and map all 57 navigational stars.
 5. Derive Hc/Zn and altitude corrections from geocentric data and observer position; compare each component with USNO.
-6. Measure candidate sample cadences (e.g. 10, 15, 30 and 60 minutes), interpolation error and estimated 2026–2050 compressed asset size.
+6. Revisit body-specific cadences only if the expanded 2026–2050 test finds a body or interval that exceeds the 0.05′ interpolation budget.
 7. Only then choose the production data format, chunking strategy and supported range.
 
 ## Sources

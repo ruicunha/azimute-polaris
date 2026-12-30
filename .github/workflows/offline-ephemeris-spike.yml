@@ -26,14 +26,64 @@ jobs:
           cache-dependency-path: tools/ephemeris-spike/requirements.txt
       - name: Install pinned generator dependency
         run: python -m pip install -r tools/ephemeris-spike/requirements.txt
-      - name: Generate 31-day UT1 sample
+      - name: Generate seasonal 31-day UT1 samples
         run: |
-          python tools/ephemeris-spike/generate_sample.py \
-            --start 2026-01-01 \
-            --days 31 \
-            --step-minutes 60 \
-            --output /tmp/ephemeris-sample.json
-      - name: Validate 31-day sample and estimate compressed size
+          for month in 01 04 07 10 12; do
+            python tools/ephemeris-spike/generate_sample.py \
+              --start "2026-${month}-01" \
+              --days 31 \
+              --step-minutes 60 \
+              --output "/tmp/ephemeris-2026-${month}.json"
+          done
+      - name: Generate seasonal interpolation cadence test windows
+        run: |
+          for month in 01 04 07 10 12; do
+            day="2026-${month}-15"
+            for cadence in 60 30 15 10 5; do
+              python tools/ephemeris-spike/generate_sample.py \
+                --start "$day" \
+                --days 3 \
+                --step-minutes "$cadence" \
+                --output "/tmp/ephemeris-window-${month}-${cadence}m.json"
+            done
+          done
+      - name: Evaluate hourly, 30, 15 and 10-minute interpolation
+        run: |
+          args=""
+          for month in 01 04 07 10 12; do
+            args="$args --reference /tmp/ephemeris-window-${month}-5m.json"
+            for cadence in 60 30 15 10; do
+              args="$args --candidate /tmp/ephemeris-window-${month}-${cadence}m.json"
+            done
+          done
+          python tools/ephemeris-spike/evaluate_interpolation.py $args --target-arcmin 0.05
+      - name: Generate long-range interpolation windows (2026–2050)
+        run: |
+          for year in $(seq 2026 2050); do
+            for month in 01 04 07 10; do
+              start="${year}-${month}-15"
+              for cadence in 5 60; do
+                python tools/ephemeris-spike/generate_sample.py \
+                  --start "$start" \
+                  --days 3 \
+                  --step-minutes "$cadence" \
+                  --output "/tmp/ephemeris-longrange-${year}-${month}-15-${cadence}m.json"
+              done
+            done
+          done
+      - name: Evaluate hourly interpolation over 2026–2050
+        run: |
+          args=""
+          for year in $(seq 2026 2050); do
+            for month in 01 04 07 10; do
+              args="$args --reference /tmp/ephemeris-longrange-${year}-${month}-15-5m.json"
+              args="$args --candidate /tmp/ephemeris-longrange-${year}-${month}-15-60m.json"
+            done
+          done
+          python tools/ephemeris-spike/evaluate_interpolation.py $args \
+            --target-arcmin 0.05 \
+            --output /tmp/ephemeris-interpolation-2026-2050.json
+      - name: Validate seasonal samples and estimate compressed size
         run: |
           python - <<'PY'
           import gzip
@@ -41,49 +91,78 @@ jobs:
           from collections import defaultdict
           from pathlib import Path
 
-          path = Path("/tmp/ephemeris-sample.json")
-          payload = json.loads(path.read_text())
-          assert payload["schemaVersion"] == 1
-          assert payload["manifest"]["timeScaleInput"] == "UT1"
-          assert payload["manifest"]["ephemerisFile"] == "de440s.bsp"
           expected = {"Sun", "Moon", "Mercury", "Venus", "Mars", "Jupiter", "Saturn"}
-          assert set(payload["manifest"]["bodies"]) == expected
+          months = ["01", "04", "07", "10", "12"]
+          combined = []
+          for month in months:
+              path = Path(f"/tmp/ephemeris-2026-{month}.json")
+              payload = json.loads(path.read_text())
+              assert payload["schemaVersion"] == 1
+              assert payload["manifest"]["timeScaleInput"] == "UT1"
+              assert payload["manifest"]["ephemerisFile"] == "de440s.bsp"
+              assert set(payload["manifest"]["bodies"]) == expected
+              by_body = defaultdict(list)
+              for row in payload["records"]:
+                  assert row["body"] in expected
+                  assert row["timeUt1"].endswith(" UT1")
+                  assert all(isinstance(row[key], (int, float)) for key in
+                             ("ghaDeg", "declinationDeg", "distanceAu", "deltaTSeconds"))
+                  assert 0 <= row["ghaDeg"] < 360
+                  assert row["distanceAu"] > 0
+                  by_body[row["body"]].append(row["timeUt1"])
+              assert set(by_body) == expected
+              assert all(len(times) == 745 for times in by_body.values())
+              assert all(len(set(times)) == len(times) for times in by_body.values())
+              assert all(times[0] == f"2026-{month}-01T00:00:00 UT1" for times in by_body.values())
+              combined.extend(payload["records"])
 
-          by_body = defaultdict(list)
-          for row in payload["records"]:
-              assert row["body"] in expected
-              assert row["timeUt1"].endswith(" UT1")
-              assert all(isinstance(row[key], (int, float)) for key in
-                         ("ghaDeg", "declinationDeg", "distanceAu", "deltaTSeconds"))
-              assert 0 <= row["ghaDeg"] < 360
-              assert row["distanceAu"] > 0
-              by_body[row["body"]].append(row["timeUt1"])
-
-          assert set(by_body) == expected
-          assert all(len(times) == 745 for times in by_body.values())
-          assert all(len(set(times)) == len(times) for times in by_body.values())
-          assert all(times[0] == "2026-01-01T00:00:00 UT1" for times in by_body.values())
-          assert all(times[-1] == "2026-02-01T00:00:00 UT1" for times in by_body.values())
-
-          raw = path.read_bytes()
+          assert len(combined) == 5 * 745 * len(expected)
+          output = Path("/tmp/ephemeris-seasonal-2026.json")
+          output.write_text(json.dumps({"schemaVersion": 1, "records": combined}, separators=(",", ":")) + "\n")
+          raw = output.read_bytes()
           compressed = gzip.compress(raw, compresslevel=9)
-          projected_records = 219146 * len(expected)  # 25-year hourly grid, inclusive endpoint
-          projected_gzip_mb = len(compressed) * projected_records / len(payload["records"]) / 1_000_000
-          print("Validated {} ephemeris records.".format(len(payload["records"])))
-          print("Sample JSON: {:,} bytes; gzip: {:,} bytes.".format(len(raw), len(compressed)))
-          print("Rough 25-year hourly gzip projection: {:.1f} MB (sample-based estimate only).".format(projected_gzip_mb))
+          projected_records = 219146 * len(expected)
+          projected_gzip_mb = len(compressed) * projected_records / len(combined) / 1_000_000
+          print(f"Validated {len(combined)} records across {len(months)} seasonal month samples.")
+          print(f"Combined JSON: {len(raw):,} bytes; gzip: {len(compressed):,} bytes.")
+          print(f"Rough 25-year hourly gzip projection: {projected_gzip_mb:.1f} MB (sample-based estimate only).")
           PY
-      - name: Compare selected sample instants with USNO (informational)
+      - name: Compare exact hourly samples with 2026 Nautical Almanac extract
+        run: |
+          python tools/ephemeris-spike/compare_nautical_almanac.py \
+            --input /tmp/ephemeris-2026-01.json
+      - name: Compare with independent NOVAS DE405 Nautical Almanac sample
+        run: |
+          python tools/ephemeris-spike/compare_nautical_almanac.py \
+            --input /tmp/ephemeris-2026-01.json \
+            --input /tmp/ephemeris-2026-07.json \
+            --reference tools/ephemeris-spike/nautical-almanac-2026-novas-sample.json
+      - name: Compare off-grid seasonal instants with USNO (informational)
         continue-on-error: true
         run: |
           python tools/ephemeris-spike/compare_usno.py \
-            --input /tmp/ephemeris-sample.json \
+            --input /tmp/ephemeris-window-01-15m.json \
+            --input /tmp/ephemeris-window-04-15m.json \
+            --input /tmp/ephemeris-window-07-15m.json \
+            --input /tmp/ephemeris-window-10-15m.json \
+            --input /tmp/ephemeris-window-12-15m.json \
             --latitude 38.7223 --longitude -9.1393 \
-            --instant "2026-01-01T12:30:00 UT1" \
-            --instant "2026-01-01T18:30:00 UT1"
-      - name: Upload generated sample
+            --instant "2026-01-15T06:30:00 UT1" \
+            --instant "2026-01-15T18:30:00 UT1" \
+            --instant "2026-04-15T06:30:00 UT1" \
+            --instant "2026-04-15T18:30:00 UT1" \
+            --instant "2026-07-15T06:30:00 UT1" \
+            --instant "2026-07-15T18:30:00 UT1" \
+            --instant "2026-10-15T06:30:00 UT1" \
+            --instant "2026-10-15T18:30:00 UT1" \
+            --instant "2026-12-15T06:30:00 UT1" \
+            --instant "2026-12-15T18:30:00 UT1"
+      - name: Upload generated seasonal sample
         uses: actions/upload-artifact@v4
         with:
-          name: offline-ephemeris-sample
-          path: /tmp/ephemeris-sample.json
+          name: offline-ephemeris-seasonal-sample
+          path: |
+            /tmp/ephemeris-seasonal-2026.json
+            /tmp/ephemeris-interpolation-report.json
+            /tmp/ephemeris-interpolation-2026-2050.json
           retention-days: 3

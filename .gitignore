@@ -4,3 +4,6 @@ dist/
 .DS_Store
 .vscode/
 *.tsbuildinfo
+# Local ephemeris generation cache and temporary samples
+.cache/skyfield/
+ephemeris-sample.json

@@ -1,0 +1,537 @@
+{
+  "schemaVersion": 1,
+  "description": "57 navigational-star identity and approximate J2000 position seeds used only to cross-match against FK6. Not a production astrometric catalogue.",
+  "starListSource": {
+    "repository": "brandon-rhodes/pyephem",
+    "path": "ephem/stars.py",
+    "commit": "0f02ab85331107a79917832d9f12862a13e91c41",
+    "url": "https://github.com/brandon-rhodes/pyephem/blob/master/ephem/stars.py",
+    "license": "MIT",
+    "note": "The source file documents the 57 navigational stars as drawn from HM Nautical Almanac Office publications NP314-18 (2017), DP330 (2015), and NP303(AP3270) (2012). Coordinates are embedded PyEphem J2000 seed positions and are used only for matching."
+  },
+  "fk6Source": {
+    "url": "https://dc.g-vo.org/tableinfo/fk6.fk6join",
+    "table": "fk6.fk6join",
+    "rights": "CC0 1.0 as declared by GAVO Data Centre"
+  },
+  "matching": {
+    "referenceEpoch": 2000,
+    "maximumSeparationArcsec": 60,
+    "method": "Great-circle positional cross-match at epoch J2000.0. FK6 raj2000/dej2000 are already published at epoch J2000.0 and are compared directly; epra/epde are central epochs of the astrometric solution, not a second propagation interval."
+  },
+  "stars": [
+    {
+      "nauticalAlmanacNumber": 1,
+      "name": "Alpheratz",
+      "referenceName": "Alpheratz",
+      "raJ2000Deg": 2.09691075,
+      "decJ2000Deg": 29.09043197,
+      "referencePmRaMasYr": 135.68,
+      "referencePmDecMasYr": -162.95
+    },
+    {
+      "nauticalAlmanacNumber": 2,
+      "name": "Ankaa",
+      "referenceName": "Ankaa",
+      "raJ2000Deg": 6.5710458,
+      "decJ2000Deg": -42.30598144,
+      "referencePmRaMasYr": 232.76,
+      "referencePmDecMasYr": -353.64
+    },
+    {
+      "nauticalAlmanacNumber": 3,
+      "name": "Schedar",
+      "referenceName": "Schedar",
+      "raJ2000Deg": 10.12683555,
+      "decJ2000Deg": 56.53733107,
+      "referencePmRaMasYr": 50.36,
+      "referencePmDecMasYr": -32.17
+    },
+    {
+      "nauticalAlmanacNumber": 4,
+      "name": "Diphda",
+      "referenceName": "Diphda",
+      "raJ2000Deg": 10.8973794,
+      "decJ2000Deg": -17.98660457,
+      "referencePmRaMasYr": 232.79,
+      "referencePmDecMasYr": 32.71
+    },
+    {
+      "nauticalAlmanacNumber": 5,
+      "name": "Achernar",
+      "referenceName": "Achernar",
+      "raJ2000Deg": 24.42852735,
+      "decJ2000Deg": -57.23675744,
+      "referencePmRaMasYr": 88.02,
+      "referencePmDecMasYr": -40.08
+    },
+    {
+      "nauticalAlmanacNumber": 6,
+      "name": "Hamal",
+      "referenceName": "Hamal",
+      "raJ2000Deg": 31.793362949999995,
+      "decJ2000Deg": 23.4624231,
+      "referencePmRaMasYr": 190.73,
+      "referencePmDecMasYr": -145.77
+    },
+    {
+      "nauticalAlmanacNumber": 7,
+      "name": "Acamar",
+      "referenceName": "Acamar",
+      "raJ2000Deg": 44.5653111,
+      "decJ2000Deg": -40.30467239,
+      "referencePmRaMasYr": -53.53,
+      "referencePmDecMasYr": 25.71
+    },
+    {
+      "nauticalAlmanacNumber": 8,
+      "name": "Menkar",
+      "referenceName": "Menkar",
+      "raJ2000Deg": 45.56988405,
+      "decJ2000Deg": 4.08973396,
+      "referencePmRaMasYr": -11.81,
+      "referencePmDecMasYr": -78.76
+    },
+    {
+      "nauticalAlmanacNumber": 9,
+      "name": "Mirfak",
+      "referenceName": "Mirfak",
+      "raJ2000Deg": 51.080709750000004,
+      "decJ2000Deg": 49.86117958,
+      "referencePmRaMasYr": 24.11,
+      "referencePmDecMasYr": -26.01
+    },
+    {
+      "nauticalAlmanacNumber": 10,
+      "name": "Aldebaran",
+      "referenceName": "Aldebaran",
+      "raJ2000Deg": 68.980161,
+      "decJ2000Deg": 16.50930138,
+      "referencePmRaMasYr": 62.78,
+      "referencePmDecMasYr": -189.36
+    },
+    {
+      "nauticalAlmanacNumber": 11,
+      "name": "Rigel",
+      "referenceName": "Rigel",
+      "raJ2000Deg": 78.63446805,
+      "decJ2000Deg": -8.20164055,
+      "referencePmRaMasYr": 1.87,
+      "referencePmDecMasYr": -0.56
+    },
+    {
+      "nauticalAlmanacNumber": 12,
+      "name": "Capella",
+      "referenceName": "Capella",
+      "raJ2000Deg": 79.17232920000001,
+      "decJ2000Deg": 45.99799106,
+      "referencePmRaMasYr": 75.52,
+      "referencePmDecMasYr": -427.13
+    },
+    {
+      "nauticalAlmanacNumber": 13,
+      "name": "Bellatrix",
+      "referenceName": "Bellatrix",
+      "raJ2000Deg": 81.28276275,
+      "decJ2000Deg": 6.34970223,
+      "referencePmRaMasYr": -8.75,
+      "referencePmDecMasYr": -13.28
+    },
+    {
+      "nauticalAlmanacNumber": 14,
+      "name": "Elnath",
+      "referenceName": "Elnath",
+      "raJ2000Deg": 81.5729724,
+      "decJ2000Deg": 28.60745,
+      "referencePmRaMasYr": 23.28,
+      "referencePmDecMasYr": -174.22
+    },
+    {
+      "nauticalAlmanacNumber": 15,
+      "name": "Alnilam",
+      "referenceName": "Alnilam",
+      "raJ2000Deg": 84.05338935,
+      "decJ2000Deg": -1.20191983,
+      "referencePmRaMasYr": 1.49,
+      "referencePmDecMasYr": -1.06
+    },
+    {
+      "nauticalAlmanacNumber": 16,
+      "name": "Betelgeuse",
+      "referenceName": "Betelgeuse",
+      "raJ2000Deg": 88.7929386,
+      "decJ2000Deg": 7.40706274,
+      "referencePmRaMasYr": 27.33,
+      "referencePmDecMasYr": 10.86
+    },
+    {
+      "nauticalAlmanacNumber": 17,
+      "name": "Canopus",
+      "referenceName": "Canopus",
+      "raJ2000Deg": 95.9879577,
+      "decJ2000Deg": -52.69566045,
+      "referencePmRaMasYr": 19.99,
+      "referencePmDecMasYr": 23.67
+    },
+    {
+      "nauticalAlmanacNumber": 18,
+      "name": "Sirius",
+      "referenceName": "Sirius",
+      "raJ2000Deg": 101.28715455,
+      "decJ2000Deg": -16.71611569,
+      "referencePmRaMasYr": -546.01,
+      "referencePmDecMasYr": -1223.08
+    },
+    {
+      "nauticalAlmanacNumber": 19,
+      "name": "Adhara",
+      "referenceName": "Adhara",
+      "raJ2000Deg": 104.65645185,
+      "decJ2000Deg": -28.97208374,
+      "referencePmRaMasYr": 2.63,
+      "referencePmDecMasYr": 2.29
+    },
+    {
+      "nauticalAlmanacNumber": 20,
+      "name": "Procyon",
+      "referenceName": "Procyon",
+      "raJ2000Deg": 114.82549245,
+      "decJ2000Deg": 5.22499314,
+      "referencePmRaMasYr": -716.57,
+      "referencePmDecMasYr": -1034.58
+    },
+    {
+      "nauticalAlmanacNumber": 21,
+      "name": "Pollux",
+      "referenceName": "Pollux",
+      "raJ2000Deg": 116.32895955,
+      "decJ2000Deg": 28.02619865,
+      "referencePmRaMasYr": -625.69,
+      "referencePmDecMasYr": -45.95
+    },
+    {
+      "nauticalAlmanacNumber": 22,
+      "name": "Avior",
+      "referenceName": "Avior",
+      "raJ2000Deg": 125.62848165000001,
+      "decJ2000Deg": -59.50948307,
+      "referencePmRaMasYr": -25.34,
+      "referencePmDecMasYr": 22.72
+    },
+    {
+      "nauticalAlmanacNumber": 23,
+      "name": "Suhail",
+      "referenceName": "Suhail",
+      "raJ2000Deg": 136.99899359999998,
+      "decJ2000Deg": -43.43258935,
+      "referencePmRaMasYr": -23.21,
+      "referencePmDecMasYr": 14.28
+    },
+    {
+      "nauticalAlmanacNumber": 24,
+      "name": "Miaplacidus",
+      "referenceName": "Miaplacidus",
+      "raJ2000Deg": 138.2998977,
+      "decJ2000Deg": -69.71720776,
+      "referencePmRaMasYr": -157.66,
+      "referencePmDecMasYr": 108.91
+    },
+    {
+      "nauticalAlmanacNumber": 25,
+      "name": "Alphard",
+      "referenceName": "Alphard",
+      "raJ2000Deg": 141.89684699999998,
+      "decJ2000Deg": -8.65860253,
+      "referencePmRaMasYr": -14.49,
+      "referencePmDecMasYr": 33.25
+    },
+    {
+      "nauticalAlmanacNumber": 26,
+      "name": "Regulus",
+      "referenceName": "Regulus",
+      "raJ2000Deg": 152.0929611,
+      "decJ2000Deg": 11.96720709,
+      "referencePmRaMasYr": -249.4,
+      "referencePmDecMasYr": 4.91
+    },
+    {
+      "nauticalAlmanacNumber": 27,
+      "name": "Dubhe",
+      "referenceName": "Dubhe",
+      "raJ2000Deg": 165.93195285,
+      "decJ2000Deg": 61.75103324,
+      "referencePmRaMasYr": -136.46,
+      "referencePmDecMasYr": -35.25
+    },
+    {
+      "nauticalAlmanacNumber": 28,
+      "name": "Denebola",
+      "referenceName": "Denebola",
+      "raJ2000Deg": 177.26490645,
+      "decJ2000Deg": 14.57206038,
+      "referencePmRaMasYr": -499.02,
+      "referencePmDecMasYr": -113.78
+    },
+    {
+      "nauticalAlmanacNumber": 29,
+      "name": "Gienah",
+      "referenceName": "Gienah",
+      "raJ2000Deg": 183.95154255,
+      "decJ2000Deg": -17.54192948,
+      "referencePmRaMasYr": -159.58,
+      "referencePmDecMasYr": 22.31
+    },
+    {
+      "nauticalAlmanacNumber": 30,
+      "name": "Acrux",
+      "referenceName": "Acrux",
+      "raJ2000Deg": 186.64956585,
+      "decJ2000Deg": -63.09909168,
+      "referencePmRaMasYr": -35.37,
+      "referencePmDecMasYr": -14.73
+    },
+    {
+      "nauticalAlmanacNumber": 31,
+      "name": "Gacrux",
+      "referenceName": "Gacrux",
+      "raJ2000Deg": 187.79149710000002,
+      "decJ2000Deg": -57.11321175,
+      "referencePmRaMasYr": 27.94,
+      "referencePmDecMasYr": -264.33
+    },
+    {
+      "nauticalAlmanacNumber": 32,
+      "name": "Alioth",
+      "referenceName": "Alioth",
+      "raJ2000Deg": 193.50728925,
+      "decJ2000Deg": 55.95982123,
+      "referencePmRaMasYr": 111.74,
+      "referencePmDecMasYr": -8.99
+    },
+    {
+      "nauticalAlmanacNumber": 33,
+      "name": "Spica",
+      "referenceName": "Spica",
+      "raJ2000Deg": 201.29824695000002,
+      "decJ2000Deg": -11.16132203,
+      "referencePmRaMasYr": -42.5,
+      "referencePmDecMasYr": -31.73
+    },
+    {
+      "nauticalAlmanacNumber": 34,
+      "name": "Alkaid",
+      "referenceName": "Alkaid",
+      "raJ2000Deg": 206.88515685000002,
+      "decJ2000Deg": 49.31326512,
+      "referencePmRaMasYr": -121.23,
+      "referencePmDecMasYr": -15.56
+    },
+    {
+      "nauticalAlmanacNumber": 35,
+      "name": "Hadar",
+      "referenceName": "Hadar",
+      "raJ2000Deg": 210.95585204999998,
+      "decJ2000Deg": -60.37303932,
+      "referencePmRaMasYr": -33.96,
+      "referencePmDecMasYr": -25.06
+    },
+    {
+      "nauticalAlmanacNumber": 36,
+      "name": "Menkent",
+      "referenceName": "Menkent",
+      "raJ2000Deg": 211.67061855,
+      "decJ2000Deg": -36.36995451,
+      "referencePmRaMasYr": -519.29,
+      "referencePmDecMasYr": -517.87
+    },
+    {
+      "nauticalAlmanacNumber": 37,
+      "name": "Arcturus",
+      "referenceName": "Arcturus",
+      "raJ2000Deg": 213.91530014999998,
+      "decJ2000Deg": 19.18241038,
+      "referencePmRaMasYr": -1093.45,
+      "referencePmDecMasYr": -1999.4
+    },
+    {
+      "nauticalAlmanacNumber": 38,
+      "name": "Rigil Kentaurus",
+      "referenceName": "Rigil Kentaurus",
+      "raJ2000Deg": 219.90206685,
+      "decJ2000Deg": -60.83397588,
+      "referencePmRaMasYr": -3678.19,
+      "referencePmDecMasYr": 481.84
+    },
+    {
+      "nauticalAlmanacNumber": 39,
+      "name": "Zubenelgenubi",
+      "referenceName": "Zubenelgenubi",
+      "raJ2000Deg": 222.71963805000001,
+      "decJ2000Deg": -16.04177819,
+      "referencePmRaMasYr": -105.69,
+      "referencePmDecMasYr": -69
+    },
+    {
+      "nauticalAlmanacNumber": 40,
+      "name": "Kochab",
+      "referenceName": "Kochab",
+      "raJ2000Deg": 222.6763602,
+      "decJ2000Deg": 74.15550496,
+      "referencePmRaMasYr": -32.29,
+      "referencePmDecMasYr": 11.91
+    },
+    {
+      "nauticalAlmanacNumber": 41,
+      "name": "Alphecca",
+      "referenceName": "Alphecca",
+      "raJ2000Deg": 233.6719506,
+      "decJ2000Deg": 26.71469307,
+      "referencePmRaMasYr": 120.38,
+      "referencePmDecMasYr": -89.44
+    },
+    {
+      "nauticalAlmanacNumber": 42,
+      "name": "Antares",
+      "referenceName": "Antares",
+      "raJ2000Deg": 247.35192045000002,
+      "decJ2000Deg": -26.4320025,
+      "referencePmRaMasYr": -10.16,
+      "referencePmDecMasYr": -23.21
+    },
+    {
+      "nauticalAlmanacNumber": 43,
+      "name": "Atria",
+      "referenceName": "Atria",
+      "raJ2000Deg": 252.16622865,
+      "decJ2000Deg": -69.02771505,
+      "referencePmRaMasYr": 17.85,
+      "referencePmDecMasYr": -32.92
+    },
+    {
+      "nauticalAlmanacNumber": 44,
+      "name": "Sabik",
+      "referenceName": "Sabik",
+      "raJ2000Deg": 257.59453064999997,
+      "decJ2000Deg": -15.72491023,
+      "referencePmRaMasYr": 41.16,
+      "referencePmDecMasYr": 97.65
+    },
+    {
+      "nauticalAlmanacNumber": 45,
+      "name": "Shaula",
+      "referenceName": "Shaula",
+      "raJ2000Deg": 263.4021666,
+      "decJ2000Deg": -37.10382115,
+      "referencePmRaMasYr": -8.9,
+      "referencePmDecMasYr": -29.95
+    },
+    {
+      "nauticalAlmanacNumber": 46,
+      "name": "Rasalhague",
+      "referenceName": "Rasalhague",
+      "raJ2000Deg": 263.73362745000003,
+      "decJ2000Deg": 12.56003481,
+      "referencePmRaMasYr": 110.08,
+      "referencePmDecMasYr": -222.61
+    },
+    {
+      "nauticalAlmanacNumber": 47,
+      "name": "Eltanin",
+      "referenceName": "Eltanin",
+      "raJ2000Deg": 269.1515412,
+      "decJ2000Deg": 51.488895,
+      "referencePmRaMasYr": -8.52,
+      "referencePmDecMasYr": -23.05
+    },
+    {
+      "nauticalAlmanacNumber": 48,
+      "name": "Kaus Australis",
+      "referenceName": "Kaus Australis",
+      "raJ2000Deg": 276.04299299999997,
+      "decJ2000Deg": -34.38461611,
+      "referencePmRaMasYr": -39.61,
+      "referencePmDecMasYr": -124.05
+    },
+    {
+      "nauticalAlmanacNumber": 49,
+      "name": "Vega",
+      "referenceName": "Vega",
+      "raJ2000Deg": 279.23473545,
+      "decJ2000Deg": 38.78369185,
+      "referencePmRaMasYr": 201.02,
+      "referencePmDecMasYr": 287.46
+    },
+    {
+      "nauticalAlmanacNumber": 50,
+      "name": "Nunki",
+      "referenceName": "Nunki",
+      "raJ2000Deg": 283.8163572,
+      "decJ2000Deg": -26.29672225,
+      "referencePmRaMasYr": 13.87,
+      "referencePmDecMasYr": -52.65
+    },
+    {
+      "nauticalAlmanacNumber": 51,
+      "name": "Altair",
+      "referenceName": "Altair",
+      "raJ2000Deg": 297.6958296,
+      "decJ2000Deg": 8.86832203,
+      "referencePmRaMasYr": 536.82,
+      "referencePmDecMasYr": 385.54
+    },
+    {
+      "nauticalAlmanacNumber": 52,
+      "name": "Peacock",
+      "referenceName": "Peacock",
+      "raJ2000Deg": 306.41190765,
+      "decJ2000Deg": -56.73509009,
+      "referencePmRaMasYr": 7.71,
+      "referencePmDecMasYr": -86.15
+    },
+    {
+      "nauticalAlmanacNumber": 53,
+      "name": "Deneb",
+      "referenceName": "Deneb",
+      "raJ2000Deg": 310.35797805000004,
+      "decJ2000Deg": 45.280338,
+      "referencePmRaMasYr": 1.56,
+      "referencePmDecMasYr": 1.55
+    },
+    {
+      "nauticalAlmanacNumber": 54,
+      "name": "Enif",
+      "referenceName": "Enif",
+      "raJ2000Deg": 326.04649215,
+      "decJ2000Deg": 9.87501126,
+      "referencePmRaMasYr": 30.02,
+      "referencePmDecMasYr": 1.38
+    },
+    {
+      "nauticalAlmanacNumber": 55,
+      "name": "Alnair",
+      "referenceName": "Alnair",
+      "raJ2000Deg": 332.05827285,
+      "decJ2000Deg": -46.96097539,
+      "referencePmRaMasYr": 127.6,
+      "referencePmDecMasYr": -147.91
+    },
+    {
+      "nauticalAlmanacNumber": 56,
+      "name": "Formalhaut",
+      "referenceName": "Fomalhaut",
+      "raJ2000Deg": 344.4126939,
+      "decJ2000Deg": -29.62223601,
+      "referencePmRaMasYr": 329.22,
+      "referencePmDecMasYr": -164.22
+    },
+    {
+      "nauticalAlmanacNumber": 57,
+      "name": "Markab",
+      "referenceName": "Markab",
+      "raJ2000Deg": 346.19022405,
+      "decJ2000Deg": 15.20526441,
+      "referencePmRaMasYr": 61.1,
+      "referencePmDecMasYr": -42.56
+    }
+  ]
+}

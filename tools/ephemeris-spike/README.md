@@ -29,6 +29,35 @@ python tools/ephemeris-spike/compare_usno.py \
 
 The comparison interpolates between generated samples (including non-grid instants) and reports signed GHA/declination differences in arcminutes for bodies returned by both sources. USNO may omit bodies below its published visibility thresholds. The script does not impose an acceptance tolerance.
 
+## Compare with the 2026 Nautical Almanac sample
+
+The repository includes a small, attributed set of 24 hourly reference pairs (GHA/Dec for six bodies at 00, 06, 12 and 18 UT on 1 January 2026), transcribed from the [2026 compact edition daily pages](https://thenauticalalmanac.com/TNACompact/2026_Nautical_Almanac_compact_version.pdf), printed pages 2–3.
+
+Run:
+
+```bash
+python tools/ephemeris-spike/compare_nautical_almanac.py \
+  --input /tmp/ephemeris-2026-01.json
+```
+
+The check compares exact hourly samples, without interpolation, and expects agreement within ±0.05 arcminute because the printed values are rounded to 0.1 arcminute. All 24 pairs currently pass (maximum absolute differences: 0.0493′ GHA and 0.0487′ declination).
+
+Important: the compact edition credits SkyAlmanac/Skyfield as the source of its ephemerides. This is a published-table consistency check, **not an independent validation of Skyfield**. Its own disclaimer says not to rely on the publication for navigation. The official USNO publication description states that the official Nautical Almanac tabulates GHA/Dec hourly to 0.1′: https://aa.usno.navy.mil/publications/na.
+
+## Independent comparison with NOVAS / DE405
+
+A second 2026 reference extract is included in `nautical-almanac-2026-novas-sample.json`. It comes from Erik De Man's [2026 first-quarter Nautical Almanac](https://www.siranah.de/manuals/NAlm2026_1.pdf), page 1 (1 January). Its introduction states that the values were generated using USNO NOVAS C3.1 and JPL DE405, providing a different calculation path from Skyfield/DE440s.
+
+Run:
+
+```bash
+python tools/ephemeris-spike/compare_nautical_almanac.py \
+  --input /tmp/ephemeris-2026-01.json \
+  --reference tools/ephemeris-spike/nautical-almanac-2026-novas-sample.json
+```
+
+The sample contains 88 body/time pairs across 1 January and 15 July 2026: full 24-hour Moon series on both dates, plus 00/06/12/18 UT anchors for the other five bodies on both dates (176 GHA/Dec values). All values agree within the 0.1′ printed rounding allowance: maximum absolute differences are 0.0493′ GHA and 0.0501′ declination. This is a useful independent software/model cross-check (NOVAS C3.1 + DE405 versus Skyfield + DE440s), but the reference itself is explicitly for training/exercising only and carries no accuracy warranty. It is not suitable as a navigation authority. Both implementations also rely on JPL ephemeris data, though different releases.
+
 ## Current sample contents
 
 - Sun, Moon, Mercury, Venus, Mars, Jupiter and Saturn.
