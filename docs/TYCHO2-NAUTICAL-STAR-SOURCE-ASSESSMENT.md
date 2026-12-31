@@ -30,20 +30,24 @@ Therefore every one of the 57 records must be inspected for flags, proper-motion
 
 Primary catalogue documentation: [Tycho-2 author's page](https://www.astro.ku.dk/~erik/Tycho-2/), [Tycho-2 ReadMe and field definitions](https://sources.debian.org/src/tycho2/2-5/ReadMe), and [construction/verification paper](https://articles.adsabs.harvard.edu/pdf/2000A%26A...357..367H).
 
-## Commercial-use licensing
+## Commercial-use licensing — unresolved
 
-There are two different licensing statements that must not be conflated:
+The licence for the original Tycho-2 catalogue data is **not yet established for Azimute Polaris redistribution or commercial use**.
 
-1. CDS/VizieR currently labels its hosted copy of Tycho-2 as **CC BY-NC 3.0 IGO**. We should not take the CDS-hosted copy and bundle it into a potentially commercial product under that label.
-2. The Debian source package `tycho2` includes the catalogue data under **BSD-2-Clause**. Its copyright file records written permission from lead author Erik Høg (23 September 2015) for redistribution and modification under the BSD 2-Clause terms. The source package is distributed in Debian's `main` archive.
+Important distinctions:
 
-For Azimute Polaris, use the author-approved BSD-2-Clause distribution and retain the exact notice and attribution. Do not treat the CDS-hosted copy as automatically re-licensed. If commercial deployment becomes imminent, preserve the permission evidence and obtain a fresh written confirmation from the rights holder(s) or legal review, especially because the CDS-hosted record carries a different licence label.
+1. CDS/VizieR labels its hosted copy CC BY-NC 3.0 IGO. That copy must not be bundled into a product intended to remain commercially usable.
+2. A Debian source package named `tycho2` has been cited as carrying a BSD-2-Clause notice and a permission statement. We have not yet established that this package contains the complete original 2,539,913-row Tycho-2 catalogue. It may contain a different Tycho-related data product. Therefore that Debian notice is **not accepted as evidence that the original Tycho-2 catalogue is commercially redistributable**.
+3. ESO hosts the original Tycho-2 files and documents their technical format. ESO's general archive policy says ESO archive data are CC BY 4.0, but it is not yet established that this policy grants rights over this ESA/Hipparcos catalogue, whose original authorship and rights may be distinct. We must not infer the catalogue's licence solely from the hosting location.
 
-Evidence:
-- [Debian tycho2 source copyright file — BSD-2-Clause and Erik Høg's written approval](https://sources.debian.org/src/tycho2/2-5/debian/copyright)
-- [Debian tycho2 source package in main](https://packages.debian.org/source/sid/tycho2)
-- [Tycho-2 author's official page](https://www.astro.ku.dk/~erik/Tycho-2/)
-- [CDS/VizieR catalogue record and its separate CC BY-NC label](https://cdsarc.cds.unistra.fr/viz-bin/cat/I/259)
+For this evaluation, the ESO files will be downloaded temporarily by CI and processed in the runner. The workflow will retain only a small, purpose-limited 57-star audit report as an artifact; it will not commit or publish the bulk catalogue. Before incorporating any Tycho-2-derived records into the application or a distributable dataset, obtain explicit confirmation of the applicable licence from the rights holder or an authoritative rights statement. If commercial redistribution is not clearly permitted, Tycho-2 cannot be the bundled production source.
+
+References:
+- [ESO Tycho-2 original data directory](https://archive.eso.org/ASTROM/TYC-2/data/)
+- [ESO Tycho-2 format description](https://archive.eso.org/ASTROM/TYC-2/format.html)
+- [ESO general data access policy](https://www.hq.eso.org/cms/eso-data-access-policy.html)
+- [CDS/VizieR catalogue record](https://cdsarc.cds.unistra.fr/viz-bin/cat/I/259)
+- [Debian tycho2 source copyright file — scope of the BSD-2-Clause statement requires verification](https://sources.debian.org/src/tycho2/2-5/debian/copyright)
 
 ## Gaia DR3 assessment
 
@@ -55,23 +59,21 @@ Sources: [Gaia DR3 completeness validation](https://gea.esac.esa.int/archive/doc
 
 ## Coverage matrix status
 
-A reproducible coverage evaluator is implemented at `tools/ephemeris-spike/evaluate_tycho2_coverage.py`. It queries the Tycho-2 main catalogue and Supplement-1 around the 57 exact navigational-star positions, then filters results by the HIP identifiers. It records:
-- Tycho identifiers and catalogue part;
-- J2000 positions or J1991.25 positions for Supplement-1;
-- proper motions and their standard errors;
-- position errors;
-- `pflag`, `posflg`, CCDM component and magnitudes.
+The evaluator at `tools/ephemeris-spike/evaluate_tycho2_coverage.py` downloads the original ESO files directly and processes them locally:
 
-The automated VizieR query has not yet completed successfully, so **no exact Tycho-2 coverage count is claimed in this document yet**. Once the matrix is available, each of the 57 stars must be classified as:
-- main catalogue with J2000 position and proper motion;
-- main catalogue without proper motion;
-- Supplement-1 with proper motion at J1991.25;
-- multiple/photocentre solution requiring review;
-- absent or unresolved.
+- `catalog.dat`: 2,539,913 records, 206-character records.
+- `suppl_1.dat`: 17,588 records, 122-character records.
+- `suppl_2.dat`: 1,146 records, 122-character records.
+
+The published ESO format specifies fixed-width, pipe-delimited records and the HIP field in each file. The script validates the complete record count of every downloaded file, records SHA-256 checksums, and extracts every record matching the 57 HIP identifiers. Supplement-2 is included for anomaly detection only and is never accepted as a production source.
+
+For each matched record, the report records source file, TYC/HIP/CCDM identifiers, astrometric fields, flags, proper-motion uncertainties, position uncertainties, reference-position separation and propagated coordinates/estimated 1-sigma uncertainties at 2026, 2035 and 2050.
+
+The output is uploaded as a GitHub Actions artifact; the full catalogue files are temporary runner data and are not committed. **The final coverage counts and per-star conclusions remain pending until this workflow completes successfully.**
 
 ## Provisional architecture
 
-- Primary star catalogue: Tycho-2 under the author-approved BSD-2-Clause terms, if the final 57-row audit confirms acceptable coverage and solutions.
+- Candidate astrometric source: Tycho-2, only if the 57-row audit confirms acceptable coverage and solutions and the rights holder confirms redistribution and commercial use.
 - Supplementary comparison: FK6 where available (20 clear positional matches).
 - Independent comparison: Gaia DR3 where a reliable counterpart exists.
 - Any missing or problematic star: evaluate a specifically licensed source; do not silently substitute an unrelated nearby Gaia source.
