@@ -106,9 +106,14 @@ jobs:
                   assert row["body"] in expected
                   assert row["timeUt1"].endswith(" UT1")
                   assert all(isinstance(row[key], (int, float)) for key in
-                             ("ghaDeg", "declinationDeg", "distanceAu", "deltaTSeconds"))
+                             ("ghaDeg", "declinationDeg", "distanceAu", "distanceKm", "horizontalParallaxDeg", "deltaTSeconds"))
                   assert 0 <= row["ghaDeg"] < 360
-                  assert row["distanceAu"] > 0
+                  assert row["distanceAu"] > 0 and row["distanceKm"] > 0
+                  assert row["horizontalParallaxDeg"] > 0
+                  if row["body"] in {"Sun", "Moon"}:
+                      assert 0 < row["semidiameterDeg"] < 1
+                  else:
+                      assert "semidiameterDeg" not in row
                   by_body[row["body"]].append(row["timeUt1"])
               assert set(by_body) == expected
               assert all(len(times) == 745 for times in by_body.values())
