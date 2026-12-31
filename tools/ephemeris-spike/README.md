@@ -62,7 +62,9 @@ The sample contains 88 body/time pairs across 1 January and 15 July 2026: full 2
 
 - Sun, Moon, Mercury, Venus, Mars, Jupiter and Saturn.
 - Geocentric apparent GHA and declination.
-- Distance in astronomical units, to support later derivation of horizontal parallax and semidiameter.
+- Geocentric distance in AU and kilometres.
+- Equatorial horizontal parallax for all bodies, derived using the WGS-84 equatorial Earth radius.
+- Geocentric semidiameter for the Sun and Moon, derived from their documented mean physical radii.
 - UT1 input timestamp and the Delta-T value used to derive TT.
 - A manifest recording source, generator, coverage, sampling interval and limitations.
 
@@ -79,7 +81,8 @@ The runtime design must retain this distinction and must not silently interpret 
 - A full 2026–2050 production dataset.
 - Navigational-star catalogue and star ephemerides.
 - Interpolation policy and tested error bounds.
-- Observer-dependent Hc/Zn and altitude corrections.
+- Observer-dependent Hc/Zn and complete altitude-correction parity for the new HP/SD fields.
+- Independent Nautical Almanac validation of horizontal parallax and semidiameter (the current NOVAS/DE405 extract contains GHA/Dec only).
 - USNO parity report and comparison against published Nautical Almanac examples.
 - Final dataset licensing review and bundle-size assessment.
 
