@@ -16,7 +16,7 @@ from typing import Any
 from skyfield.api import Loader
 
 EPHEMERIS_FILENAME = "de440s.bsp"
-EARTH_EQUATORIAL_RADIUS_KM = 6378.137
+EARTH_MEAN_RADIUS_KM = 6371.0
 SUN_MEAN_RADIUS_KM = 695700.0
 MOON_MEAN_RADIUS_KM = 1737.4
 
@@ -25,16 +25,16 @@ def angular_radius_degrees(radius_km: float, distance_km: float) -> float:
     """Geocentric angular radius from physical radius and centre distance."""
     if radius_km <= 0 or distance_km <= radius_km:
         raise ValueError("Body radius and geocentric distance must be physically valid.")
-    from math import asin, degrees
-    return degrees(asin(radius_km / distance_km))
+    from math import atan, degrees
+    return degrees(atan(radius_km / distance_km))
 
 
 def horizontal_parallax_degrees(distance_km: float) -> float:
-    """Equatorial horizontal parallax using Earth's equatorial radius."""
-    if distance_km <= EARTH_EQUATORIAL_RADIUS_KM:
-        raise ValueError("Geocentric distance must exceed Earth's equatorial radius.")
+    """Nautical Almanac HP convention using the mean Earth radius."""
+    if distance_km <= EARTH_MEAN_RADIUS_KM:
+        raise ValueError("Geocentric distance must exceed Earth's mean radius.")
     from math import asin, degrees
-    return angular_radius_degrees(EARTH_EQUATORIAL_RADIUS_KM, distance_km)
+    return angular_radius_degrees(EARTH_MEAN_RADIUS_KM, distance_km)
 BODIES = (
     ("Sun", "sun", "sun"),
     ("Moon", "moon", "moon"),
@@ -139,9 +139,9 @@ def main() -> None:
             "coordinateConvention": "GHA clockwise/westward from Greenwich in degrees [0,360); declination north-positive in degrees",
             "reference": "Geocentric apparent equatorial position transformed to GHA using Greenwich apparent sidereal time",
             "derivedQuantities": {
-                "horizontalParallax": "asin(WGS-84 equatorial Earth radius / geocentric distance)",
-                "semidiameter": "asin(mean physical body radius / geocentric distance), supplied for Sun and Moon",
-                "earthEquatorialRadiusKm": EARTH_EQUATORIAL_RADIUS_KM,
+                "horizontalParallax": "atan(mean Earth radius / apparent geocentric distance), matching SkyAlmanac convention",
+                "semidiameter": "atan(mean physical body radius / apparent geocentric distance), supplied for Sun and Moon",
+                "earthMeanRadiusKm": EARTH_MEAN_RADIUS_KM,
                 "sunMeanRadiusKm": SUN_MEAN_RADIUS_KM,
                 "moonMeanRadiusKm": MOON_MEAN_RADIUS_KM,
             },
