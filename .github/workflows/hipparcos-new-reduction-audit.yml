@@ -1,0 +1,41 @@
+name: Hipparcos New Reduction navigational star audit
+
+on:
+  push:
+    branches: [feature/us-20-offline-ephemeris-spike]
+    paths:
+      - "tools/ephemeris-spike/navigational-stars-57-reference.json"
+      - "tools/ephemeris-spike/evaluate_hipparcos_new_reduction.py"
+      - ".github/workflows/hipparcos-new-reduction-audit.yml"
+  pull_request:
+    branches: [main]
+    paths:
+      - "tools/ephemeris-spike/navigational-stars-57-reference.json"
+      - "tools/ephemeris-spike/evaluate_hipparcos_new_reduction.py"
+      - ".github/workflows/hipparcos-new-reduction-audit.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Audit the 57 navigational stars against HIPNEWCAT
+        run: |
+          python tools/ephemeris-spike/evaluate_hipparcos_new_reduction.py \
+            --output-dir artifacts/hipparcos-new-reduction
+      - name: Upload Hipparcos New Reduction matrix
+        uses: actions/upload-artifact@v4
+        with:
+          name: hipparcos-new-reduction-57
+          path: artifacts/hipparcos-new-reduction/
+          retention-days: 90
