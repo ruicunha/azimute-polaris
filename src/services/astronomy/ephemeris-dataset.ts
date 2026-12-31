@@ -9,6 +9,12 @@ export interface EphemerisSample {
   declinationDeg: number;
   /** Geocentric distance in astronomical units. */
   distanceAu: number;
+  /** Geocentric distance in kilometres, retained for auditability. */
+  distanceKm?: number;
+  /** Equatorial horizontal parallax derived from geocentric distance, in degrees. */
+  horizontalParallaxDeg?: number;
+  /** Geocentric semidiameter in degrees; currently supplied for Sun and Moon. */
+  semidiameterDeg?: number;
   /** TT - UT1 model value used when generating this sample, in seconds. */
   deltaTSeconds: number;
 }
@@ -109,7 +115,7 @@ export function interpolateEphemeris(
   if (a.kind !== b.kind || ![a.ghaDeg, a.declinationDeg, a.distanceAu, a.deltaTSeconds,
     b.ghaDeg, b.declinationDeg, b.distanceAu, b.deltaTSeconds].every(Number.isFinite)
     || a.distanceAu <= 0 || b.distanceAu <= 0
-    || (a.distanceKm !== undefined && !Number.isFinite(a.distanceKm))
+    || (a.distanceKm !== undefined && (!Number.isFinite(a.distanceKm) || a.distanceKm <= 0))
     || (b.distanceKm !== undefined && (!Number.isFinite(b.distanceKm) || b.distanceKm <= 0))
     || (a.horizontalParallaxDeg !== undefined && (!Number.isFinite(a.horizontalParallaxDeg) || a.horizontalParallaxDeg <= 0))
     || (b.horizontalParallaxDeg !== undefined && (!Number.isFinite(b.horizontalParallaxDeg) || b.horizontalParallaxDeg <= 0))
