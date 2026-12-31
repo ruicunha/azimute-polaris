@@ -21,7 +21,7 @@ permissions:
 jobs:
   crossmatch:
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 25
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -29,7 +29,7 @@ jobs:
         uses: actions/setup-python@v5
         with:
           python-version: "3.11"
-      - name: Evaluate the 57 navigational stars against Tycho-2
+      - name: Download official ESO Tycho-2 files and audit the 57 navigational stars
         run: |
           python tools/ephemeris-spike/evaluate_tycho2_coverage.py \
             --output-dir artifacts/tycho2-coverage
@@ -38,4 +38,4 @@ jobs:
         with:
           name: tycho2-navigational-star-coverage
           path: artifacts/tycho2-coverage/
-          retention-days: 30
+          retention-days: 90
