@@ -57,23 +57,32 @@ The first Gaia positional cone-search experiment was rejected because it sometim
 
 Sources: [Gaia DR3 completeness validation](https://gea.esac.esa.int/archive/documentation/GDR3/Catalogue_consolidation/chap_cu9val/sec_cu9val_introduction/ssec_cu9val_intro_completeness.html), [Gaia DR3 bright-star limitations](https://www.cosmos.esa.int/web/gaia/dr3-how-bright-are-the-stars).
 
-## Coverage matrix status
+## Coverage matrix — completed
 
-The evaluator at `tools/ephemeris-spike/evaluate_tycho2_coverage.py` downloads the original ESO files directly and processes them locally:
+The local audit against the original ESO files completed successfully in GitHub Actions:
+- [Successful Tycho-2 audit run](https://github.com/ruicunha/azimute-polaris/actions/runs/52872442063)
+- [Machine-readable 57-star artifact](https://github.com/ruicunha/azimute-polaris/actions/runs/52872442063)
 
-- `catalog.dat`: 2,539,913 records, 206-character records.
-- `suppl_1.dat`: 17,588 records, 122-character records.
-- `suppl_2.dat`: 1,146 records, 122-character records.
+All three original files were downloaded and their complete record counts validated:
+- `catalog.dat`: 2,539,913 records.
+- `suppl_1.dat`: 17,588 records.
+- `suppl_2.dat`: 1,146 records.
 
-The published ESO format specifies fixed-width, pipe-delimited records and the HIP field in each file. The script validates the complete record count of every downloaded file, records SHA-256 checksums, and extracts every record matching the 57 HIP identifiers. Supplement-2 is included for anomaly detection only and is never accepted as a production source.
+The exact 57-star results:
+- 17 stars have a Tycho-2 main-catalogue record.
+- 40 stars have a Supplement-1 record with the Hipparcos-origin flag and proper-motion fields.
+- 10 stars have at least one main-catalogue record with `pflag=X` (no mean J2000 position/proper motion).
+- Eight stars have at least one main-catalogue record with full mean astrometry. Acamar is not a straightforward acceptance: component A has `pflag=X`, while the full-astrometry record is component B and is about 8.72 arcseconds from the reference seed.
+- Five Supplement-1 stars have multiple Tycho component records: Avior, Dubhe, Acrux, Hadar and Arcturus.
+- Six of the ten `pflag=X` stars have clear FK6 positional matches. The remaining cases require component/source review.
 
-For each matched record, the report records source file, TYC/HIP/CCDM identifiers, astrometric fields, flags, proper-motion uncertainties, position uncertainties, reference-position separation and propagated coordinates/estimated 1-sigma uncertainties at 2026, 2035 and 2050.
+The 40 Supplement-1 records with Hipparcos-origin data show that Tycho-2 is not a standalone astrometric solution for every star; it incorporates Hipparcos astrometry for much of the list. The separate [Hipparcos New Reduction audit](HIPPARCOS-NEW-REDUCTION-57-STAR-AUDIT.md) is now the more promising lead for a consistent source across all 57 stars.
 
-The output is uploaded as a GitHub Actions artifact; the full catalogue files are temporary runner data and are not committed. **The final coverage counts and per-star conclusions remain pending until this workflow completes successfully.**
+The workflow writes JSON and CSV reports as a GitHub Actions artifact. The bulk catalogue files remain temporary runner data and are not committed.
 
 ## Provisional architecture
 
-- Candidate astrometric source: Tycho-2, only if the 57-row audit confirms acceptable coverage and solutions and the rights holder confirms redistribution and commercial use.
+- Tycho-2 is retained as a supplementary/verification source. Hipparcos New Reduction is now the leading astrometric candidate for a consistent 57-star solution, subject to solution review and rights confirmation.
 - Supplementary comparison: FK6 where available (20 clear positional matches).
 - Independent comparison: Gaia DR3 where a reliable counterpart exists.
 - Any missing or problematic star: evaluate a specifically licensed source; do not silently substitute an unrelated nearby Gaia source.
