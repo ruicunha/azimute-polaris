@@ -1,6 +1,13 @@
 name: Offline ephemeris feasibility spike
 
 on:
+  push:
+    branches: [feature/us-20-offline-ephemeris-spike]
+    paths:
+      - "tools/ephemeris-spike/**"
+      - "src/services/astronomy/ephemeris-dataset.ts"
+      - "src/services/astronomy/ephemeris-dataset.test.ts"
+      - ".github/workflows/offline-ephemeris-spike.yml"
   pull_request:
     branches: [main]
     paths:
