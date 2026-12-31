@@ -16,6 +16,25 @@ from typing import Any
 from skyfield.api import Loader
 
 EPHEMERIS_FILENAME = "de440s.bsp"
+EARTH_EQUATORIAL_RADIUS_KM = 6378.137
+SUN_MEAN_RADIUS_KM = 695700.0
+MOON_MEAN_RADIUS_KM = 1737.4
+
+
+def angular_radius_degrees(radius_km: float, distance_km: float) -> float:
+    """Geocentric angular radius from physical radius and centre distance."""
+    if radius_km <= 0 or distance_km <= radius_km:
+        raise ValueError("Body radius and geocentric distance must be physically valid.")
+    from math import asin, degrees
+    return degrees(asin(radius_km / distance_km))
+
+
+def horizontal_parallax_degrees(distance_km: float) -> float:
+    """Equatorial horizontal parallax using Earth's equatorial radius."""
+    if distance_km <= EARTH_EQUATORIAL_RADIUS_KM:
+        raise ValueError("Geocentric distance must exceed Earth's equatorial radius.")
+    from math import asin, degrees
+    return angular_radius_degrees(EARTH_EQUATORIAL_RADIUS_KM, distance_km)
 BODIES = (
     ("Sun", "sun", "sun"),
     ("Moon", "moon", "moon"),
@@ -79,15 +98,27 @@ def main() -> None:
             apparent = earth.at(instant).observe(ephemeris[target_name]).apparent()
             right_ascension, declination, distance = apparent.radec(epoch="date")
             gha = (gha_aries - float(right_ascension.hours) * 15.0) % 360.0
-            records.append({
+            distance_km = float(distance.km)
+            record = {
                 "timeUt1": time_label,
                 "body": display_name,
                 "kind": kind,
                 "ghaDeg": round(gha, 9),
                 "declinationDeg": round(float(declination.degrees), 9),
                 "distanceAu": round(float(distance.au), 12),
+                "distanceKm": round(distance_km, 3),
+                "horizontalParallaxDeg": round(horizontal_parallax_degrees(distance_km), 9),
                 "deltaTSeconds": round(float(instant.delta_t), 6),
-            })
+            }
+            if display_name == "Sun":
+                record["semidiameterDeg"] = round(
+                    angular_radius_degrees(SUN_MEAN_RADIUS_KM, distance_km), 9
+                )
+            elif display_name == "Moon":
+                record["semidiameterDeg"] = round(
+                    angular_radius_degrees(MOON_MEAN_RADIUS_KM, distance_km), 9
+                )
+            records.append(record)
 
     payload = {
         "schemaVersion": 1,
@@ -100,6 +131,13 @@ def main() -> None:
             "terrestrialTimeConversion": "Skyfield built-in Delta-T model; deltaTSeconds recorded per sample",
             "coordinateConvention": "GHA clockwise/westward from Greenwich in degrees [0,360); declination north-positive in degrees",
             "reference": "Geocentric apparent equatorial position transformed to GHA using Greenwich apparent sidereal time",
+            "derivedQuantities": {
+                "horizontalParallax": "asin(WGS-84 equatorial Earth radius / geocentric distance)",
+                "semidiameter": "asin(mean physical body radius / geocentric distance), supplied for Sun and Moon",
+                "earthEquatorialRadiusKm": EARTH_EQUATORIAL_RADIUS_KM,
+                "sunMeanRadiusKm": SUN_MEAN_RADIUS_KM,
+                "moonMeanRadiusKm": MOON_MEAN_RADIUS_KM,
+            },
             "coverageStartUt1": records[0]["timeUt1"],
             "coverageEndUt1": records[-1]["timeUt1"],
             "stepMinutes": args.step_minutes,
