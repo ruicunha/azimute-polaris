@@ -17,6 +17,7 @@ from skyfield.api import Loader
 
 EPHEMERIS_FILENAME = "de440s.bsp"
 EARTH_MEAN_RADIUS_KM = 6371.0
+EARTH_EQUATORIAL_RADIUS_KM = 6378.137
 SUN_MEAN_RADIUS_KM = 695700.0
 MOON_MEAN_RADIUS_KM = 1737.4
 
@@ -30,7 +31,15 @@ def angular_radius_degrees(radius_km: float, distance_km: float) -> float:
 
 
 def horizontal_parallax_degrees(distance_km: float) -> float:
-    """Nautical Almanac HP convention using the mean Earth radius."""
+    """Equatorial horizontal parallax: sin(HP) = equatorial Earth radius / distance."""
+    from math import asin, degrees
+    if distance_km <= EARTH_EQUATORIAL_RADIUS_KM:
+        raise ValueError("Geocentric distance must exceed Earth's equatorial radius.")
+    return degrees(asin(EARTH_EQUATORIAL_RADIUS_KM / distance_km))
+
+
+def compact_almanac_mean_radius_hp_degrees(distance_km: float) -> float:
+    """Reproduce the 2026 Compact Almanac's SkyAlmanac mean-radius HP column."""
     if distance_km <= EARTH_MEAN_RADIUS_KM:
         raise ValueError("Geocentric distance must exceed Earth's mean radius.")
     return angular_radius_degrees(EARTH_MEAN_RADIUS_KM, distance_km)
@@ -114,6 +123,7 @@ def main() -> None:
                 "distanceAu": round(float(distance.au), 12),
                 "distanceKm": round(distance_km, 3),
                 "horizontalParallaxDeg": round(horizontal_parallax_degrees(distance_km), 9),
+                "compactAlmanacMeanRadiusHpDeg": round(compact_almanac_mean_radius_hp_degrees(distance_km), 9),
                 "deltaTSeconds": round(float(instant.delta_t), 6),
             }
             if display_name == "Sun":
@@ -138,9 +148,11 @@ def main() -> None:
             "coordinateConvention": "GHA clockwise/westward from Greenwich in degrees [0,360); declination north-positive in degrees",
             "reference": "Geocentric apparent equatorial position transformed to GHA using Greenwich apparent sidereal time",
             "derivedQuantities": {
-                "horizontalParallax": "atan(mean Earth radius / apparent geocentric distance), matching SkyAlmanac convention",
+                "horizontalParallax": "asin(WGS-84 equatorial Earth radius / geocentric distance), equatorial horizontal parallax",
+                "compactAlmanacMeanRadiusHp": "atan(volumetric mean Earth radius / geocentric distance), solely to reproduce the 2026 Compact Almanac SkyAlmanac column",
                 "semidiameter": "atan(mean physical body radius / apparent geocentric distance), supplied for Sun and Moon",
                 "earthMeanRadiusKm": EARTH_MEAN_RADIUS_KM,
+                "earthEquatorialRadiusKm": EARTH_EQUATORIAL_RADIUS_KM,
                 "sunMeanRadiusKm": SUN_MEAN_RADIUS_KM,
                 "moonMeanRadiusKm": MOON_MEAN_RADIUS_KM,
             },
