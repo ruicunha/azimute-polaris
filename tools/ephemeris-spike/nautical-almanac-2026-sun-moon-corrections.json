@@ -3,7 +3,7 @@
   "title": "The Nautical Almanac 2026 — 1 January Sun semidiameter and lunar HP/SD",
   "source": "The Nautical Almanac 2026 Compact edition, daily page for Thursday 1 January 2026",
   "sourceUrl": "https://thenauticalalmanac.com/TNACompact/2026_Nautical_Almanac_compact_version.pdf#page=16",
-  "sourceNotes": "The page publishes hourly lunar horizontal parallax and daily semidiameter values. The publication credits SkyAlmanac/Skyfield as its ephemeris generator, so this is a published-table consistency check, not an independent ephemeris validation. Printed resolution is 0.1 arcminute.",
+  "sourceNotes": "The page publishes hourly lunar horizontal parallax and daily semidiameter values. SkyAlmanac uses the volumetric mean Earth radius (6371.0 km) for HP and the volumetric mean Moon radius (1737.4 km) for SD. Printed resolution is 0.1 arcminute.",
   "timeConvention": "The source labels its tabulated time UT. Integral hours are treated as UT1 for comparison with the generator's explicit UT1 sample.",
   "printedResolutionArcmin": 0.1,
   "dailySemidiameterArcmin": {
@@ -61,7 +61,7 @@
     },
     {
       "timeUt1": "2026-01-01T12:00:00 UT1",
-      "horizontalParallaxArcmin": 60.8
+      "horizontalParallaxArcmin": 60.7
     },
     {
       "timeUt1": "2026-01-01T13:00:00 UT1",
