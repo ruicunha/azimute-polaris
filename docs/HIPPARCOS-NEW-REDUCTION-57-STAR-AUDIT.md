@@ -4,7 +4,7 @@
 
 ## Result
 
-The NASA/HEASARC HIPNEWCAT query returned a record for **all 57/57 HIP identifiers**.
+The NASA/HEASARC HIPNEWCAT query returned a record for **all 57/57 HIP identifiers**. The final reproducible run is [GitHub Actions #52873854133](https://github.com/ruicunha/azimute-polaris/actions/runs/52873854133), which uploaded the complete JSON/CSV matrix as an artifact.
 
 | HIPNEWCAT assessment | Stars |
 |---|---:|
