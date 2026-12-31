@@ -105,13 +105,16 @@ def audit_row(row: dict, star: dict) -> dict:
     }
     if solution is not None:
         solution_detail["familyDescription"] = {
-            1: "stochastic", 3: "variability-induced mover", 5: "five-parameter",
-            7: "seven-parameter", 9: "nine-parameter",
+            0: "no-solution", 1: "stochastic", 3: "variability-induced mover",
+            5: "five-parameter", 7: "seven-parameter", 9: "nine-parameter",
         }.get(solution % 10, "unknown")
-        solution_detail["peculiarityDescription"] = {
-            0: "single-star", 1: "double-star", 2: "variable-in-system",
-            4: "photocentre", 8: "secondary-component",
-        }.get(solution // 10, "combined/other flags")
+        peculiarity = solution // 10
+        solution_detail["peculiarityFlags"] = [
+            label for bit, label in (
+                (1, "double-star"), (2, "variable-in-system"),
+                (4, "photocentre"), (8, "secondary-component"),
+            ) if peculiarity & bit
+        ]
     complete_pm = pmra is not None and pmdec is not None
     separation = None
     if ra is not None and dec is not None:
@@ -168,6 +171,8 @@ def audit_row(row: dict, star: dict) -> dict:
         result["assessment"] = "no-complete-astrometric-solution"
     elif solution is None:
         result["assessment"] = "solution-type-missing-review"
+    elif solution % 10 == 0:
+        result["assessment"] = "no-new-reduction-solution-review"
     elif solution % 10 != 5:
         result["assessment"] = "non-five-parameter-solution-review"
     elif solution // 10 != 0:
@@ -212,7 +217,7 @@ def main() -> None:
         "total": len(results),
         "withHipparcosNewReductionRecord": sum("source" in r for r in results),
         "singleStarFiveParameterCandidates": sum(r.get("assessment") == "single-star-five-parameter-candidate" for r in results),
-        "multipleOrNonFiveParameterReview": sum(r.get("assessment") in ("multiple-or-peculiar-solution-review", "non-five-parameter-solution-review") for r in results),
+        "multipleOrNonFiveParameterReview": sum(r.get("assessment") in ("multiple-or-peculiar-solution-review", "non-five-parameter-solution-review", "no-new-reduction-solution-review") for r in results),
         "qualityReview": sum(r.get("assessment") == "five-parameter-solution-quality-review" for r in results),
         "withoutCompleteSolution": sum(r.get("assessment") in ("no-complete-astrometric-solution", "not-found-in-hipnewcat") for r in results),
     }
