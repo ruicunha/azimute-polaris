@@ -137,11 +137,15 @@ The generator now records the geocentric distance in kilometres and derives addi
 - **Semidiameter (SD):** `asin(mean physical body radius / geocentric distance)`, using 695,700 km for the Sun and 1,737.4 km for the Moon.
 - Both values are stored in degrees; HP is generated for all seven bodies, while SD is generated for the Sun and Moon.
 
-These are geocentric angular quantities derived from the distance. They are not yet the complete USNO altitude-correction payload, and they do not include refraction or an observer-specific topocentric position. The application must preserve the existing correction convention and must not apply parallax/semidiameter twice.
+These are geocentric angular quantities derived from the distance. They are not yet the complete USNO altitude-correction payload, and they do not include refraction or an observer-specific topocentric position.
+
+**Important lunar distinction:** the stored Moon semidiameter is geocentric. The effective topocentric semidiameter is augmented according to the observer's altitude/geometry. USNO explicitly notes that its lunar SD correction includes augmentation. The later sight-correction layer must therefore calculate the combined lunar parallax/semidiameter correction (or an equivalent rigorously derived topocentric limb correction), rather than blindly adding the geocentric SD and full HP as independent constants.
+
+Limb semantics must remain explicit: lower limb adds semidiameter to the measured limb altitude to obtain centre altitude; upper limb subtracts it; centre observations receive no semidiameter correction. The Sun and Moon correction path must not apply the limb correction twice. The USNO CelNav endpoint's published correction notes assume the lower limb for Sun/Moon observations and sea-level standard refraction: https://aa.usno.navy.mil/data/celnav.
 
 The TypeScript interpolation primitive now carries and interpolates distance, HP and SD alongside GHA/Dec. It rejects a bracket where one endpoint has a correction field and the other does not. The CI generator checks that all rows contain positive distances and HP, and that only Sun/Moon carry plausible SD values. The cadence evaluator reports interpolation errors for HP and SD in addition to GHA, declination and distance.
 
-**Validation boundary:** the current independent NOVAS/DE405 publication extract contains GHA/Dec only. It does not independently validate the derived HP/SD values. The formulas and constants are explicit and deterministic, but the next validation increment must compare Sun/Moon HP and SD against an authoritative almanac or USNO reference before these fields are accepted for production navigation use.
+**Validation boundary:** the current independent NOVAS/DE405 publication extract contains GHA/Dec only. It does not independently validate the derived HP/SD values. A second 1 January 2026 extract from The Nautical Almanac Compact edition now supplies hourly lunar HP and daily Sun/Moon SD. The new comparison workflow checks the generated values against the published 0.1′ resolution. However, that publication credits SkyAlmanac/Skyfield, so this is a consistency check, not an independent model validation. The formulas and constants are explicit and deterministic, but HP/SD still need a separately sourced official USNO/HMNAO or NOVAS-based reference before production acceptance.
 
 ## Runtime interpolation primitive
 
