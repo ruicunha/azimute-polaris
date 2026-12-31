@@ -33,7 +33,6 @@ def horizontal_parallax_degrees(distance_km: float) -> float:
     """Nautical Almanac HP convention using the mean Earth radius."""
     if distance_km <= EARTH_MEAN_RADIUS_KM:
         raise ValueError("Geocentric distance must exceed Earth's mean radius.")
-    from math import asin, degrees
     return angular_radius_degrees(EARTH_MEAN_RADIUS_KM, distance_km)
 BODIES = (
     ("Sun", "sun", "sun"),
