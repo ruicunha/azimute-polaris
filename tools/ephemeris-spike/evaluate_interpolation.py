@@ -55,6 +55,14 @@ def interpolate(rows: dict[int, dict], target: int) -> dict | None:
         "distanceAu": float(first["distanceAu"]) + (
             float(second["distanceAu"]) - float(first["distanceAu"])
         ) * fraction,
+        "horizontalParallaxDeg": float(first["horizontalParallaxDeg"]) + (
+            float(second["horizontalParallaxDeg"]) - float(first["horizontalParallaxDeg"])
+        ) * fraction,
+        **({
+            "semidiameterDeg": float(first["semidiameterDeg"]) + (
+                float(second["semidiameterDeg"]) - float(first["semidiameterDeg"])
+            ) * fraction
+        } if "semidiameterDeg" in first and "semidiameterDeg" in second else {}),
     }
 
 
@@ -71,7 +79,9 @@ def main() -> None:
 
     references = load_records(args.reference)
     candidates = load_records(args.candidate)
-    results = defaultdict(lambda: defaultdict(lambda: {"gha": [], "dec": [], "distance": []}))
+    results = defaultdict(lambda: defaultdict(lambda: {
+        "gha": [], "dec": [], "distance": [], "horizontalParallax": [], "semidiameter": []
+    }))
     comparisons = defaultdict(lambda: defaultdict(int))
 
     for ref_name, ref_bodies in references.items():
@@ -102,11 +112,19 @@ def main() -> None:
                         results[key][body]["distance"].append(abs(
                             float(estimate["distanceAu"]) - float(truth["distanceAu"])
                         ) / float(truth["distanceAu"]) * 1_000_000.0)
+                    if "horizontalParallaxDeg" in truth and "horizontalParallaxDeg" in estimate:
+                        results[key][body]["horizontalParallax"].append(abs(
+                            float(estimate["horizontalParallaxDeg"]) - float(truth["horizontalParallaxDeg"])
+                        ) * 60.0)
+                    if "semidiameterDeg" in truth and "semidiameterDeg" in estimate:
+                        results[key][body]["semidiameter"].append(abs(
+                            float(estimate["semidiameterDeg"]) - float(truth["semidiameterDeg"])
+                        ) * 60.0)
                     comparisons[key][body] += 1
 
     print(f"Reference windows: {len(args.reference)}; target error: {args.target_arcmin:.3f} arcmin")
     print("Errors are absolute interpolation differences against direct Skyfield/DE440s samples.")
-    print("Cadence | Body    | P95 GHA (') | Max GHA (') | P95 Dec (') | Max Dec (') | P95 distance (ppm) | Points")
+    print("Cadence | Body    | P95 GHA (') | Max GHA (') | P95 Dec (') | Max Dec (') | P95 distance (ppm) | Max HP err (') | Max SD err (') | Points")
     print("-" * 112)
     summary = {}
     for cadence in sorted(results, key=lambda value: int(value.removesuffix("m"))):
@@ -120,14 +138,21 @@ def main() -> None:
             dist_p95 = sorted(item["distance"])[math.ceil(0.95 * len(item["distance"])) - 1]
             gha_max, dec_max = max(item["gha"]), max(item["dec"])
             passed = gha_max <= args.target_arcmin and dec_max <= args.target_arcmin
+            hp_max = max(item["horizontalParallax"]) if item["horizontalParallax"] else None
+            sd_max = max(item["semidiameter"]) if item["semidiameter"] else None
             summary[cadence][body] = {
                 "p95GhaArcmin": gha_p95, "maxGhaArcmin": gha_max,
                 "p95DecArcmin": dec_p95, "maxDecArcmin": dec_max,
-                "p95DistancePpm": dist_p95, "points": comparisons[cadence][body],
+                "p95DistancePpm": dist_p95,
+                "maxHorizontalParallaxErrorArcmin": hp_max,
+                "maxSemidiameterErrorArcmin": sd_max,
+                "points": comparisons[cadence][body],
                 "passesTarget": passed,
             }
             print(f"{cadence:7s} | {body:7s} | {gha_p95:11.4f} | {gha_max:11.4f} | "
                   f"{dec_p95:11.4f} | {dec_max:11.4f} | {dist_p95:18.3f} | "
+                  f"{hp_max if hp_max is not None else '-':>8} | "
+                  f"{sd_max if sd_max is not None else '-':>8} | "
                   f"{comparisons[cadence][body]:6d} {'PASS' if passed else 'OVER TARGET'}")
     output = args.output
     output.parent.mkdir(parents=True, exist_ok=True)
