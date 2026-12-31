@@ -129,6 +129,20 @@ The offline-ephemeris workflow runs both comparisons against the January 2026 ho
 
 The independent NOVAS/DE405 comparison now gives evidence that the Skyfield/DE440s generated GHA and declination values agree with a separately implemented celestial-navigation almanac to the published 0.1′ precision at the selected instants. The expanded sample covers two full lunar days (January and July) and four daily anchor times for the other five bodies on both dates. Because the printed data are rounded to 0.1′, this does not establish sub-0.1′ accuracy. Further dates and an official USNO/HMNAO sample would strengthen the evidence before production tolerances are fixed.
 
+## Sun and Moon correction quantities — first implementation
+
+The generator now records the geocentric distance in kilometres and derives additional angular quantities from each DE440s apparent geocentric distance:
+
+- **Equatorial horizontal parallax (HP):** `asin(WGS-84 equatorial Earth radius / geocentric distance)`, using 6,378.137 km.
+- **Semidiameter (SD):** `asin(mean physical body radius / geocentric distance)`, using 695,700 km for the Sun and 1,737.4 km for the Moon.
+- Both values are stored in degrees; HP is generated for all seven bodies, while SD is generated for the Sun and Moon.
+
+These are geocentric angular quantities derived from the distance. They are not yet the complete USNO altitude-correction payload, and they do not include refraction or an observer-specific topocentric position. The application must preserve the existing correction convention and must not apply parallax/semidiameter twice.
+
+The TypeScript interpolation primitive now carries and interpolates distance, HP and SD alongside GHA/Dec. It rejects a bracket where one endpoint has a correction field and the other does not. The CI generator checks that all rows contain positive distances and HP, and that only Sun/Moon carry plausible SD values. The cadence evaluator reports interpolation errors for HP and SD in addition to GHA, declination and distance.
+
+**Validation boundary:** the current independent NOVAS/DE405 publication extract contains GHA/Dec only. It does not independently validate the derived HP/SD values. The formulas and constants are explicit and deterministic, but the next validation increment must compare Sun/Moon HP and SD against an authoritative almanac or USNO reference before these fields are accepted for production navigation use.
+
 ## Runtime interpolation primitive
 
 `src/services/astronomy/ephemeris-dataset.ts` defines a provider-neutral sample shape and an interpolation function that:
