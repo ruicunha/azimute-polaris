@@ -122,6 +122,7 @@ jobs:
                   assert 0 <= row["ghaDeg"] < 360
                   assert row["distanceAu"] > 0 and row["distanceKm"] > 0
                   assert row["horizontalParallaxDeg"] > 0
+              assert row["compactAlmanacMeanRadiusHpDeg"] > 0
                   if row["body"] in {"Sun", "Moon"}:
                       assert 0 < row["semidiameterDeg"] < 1
                   else:
