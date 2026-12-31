@@ -8,6 +8,7 @@ import io
 import json
 import math
 import time
+import xml.etree.ElementTree as ET
 import urllib.error
 import urllib.parse
 import urllib.request
@@ -22,7 +23,7 @@ def query_hipnewcat(hip_numbers: list[int], timeout: int) -> list[dict]:
     adql = f"SELECT * FROM hipnewcat WHERE HIP_Number IN ({ids})"
     payload = urllib.parse.urlencode({
         "REQUEST": "doQuery", "LANG": "ADQL", "FORMAT": "csv",
-        "MAXREC": "1000", "QUERY": adql,
+        "MAXREC": "1000", "FORMAT": "votable", "QUERY": adql,
     }).encode()
     request = urllib.request.Request(
         TAP_SYNC,
@@ -35,9 +36,22 @@ def query_hipnewcat(hip_numbers: list[int], timeout: int) -> list[dict]:
         try:
             with urllib.request.urlopen(request, timeout=timeout) as response:
                 body = response.read().decode("utf-8-sig")
-            if body.lstrip().startswith("<"):
-                raise RuntimeError("HEASARC TAP returned XML/error instead of CSV: " + body[:2000])
-            return list(csv.DictReader(io.StringIO(body)))
+            root = ET.fromstring(body)
+            namespace = {"v": "http://www.ivoa.net/xml/VOTable/v1.3"}
+            status = root.find(".//v:INFO[@name='QUERY_STATUS']", namespace)
+            if status is not None and status.attrib.get("value") == "ERROR":
+                raise RuntimeError("HEASARC TAP query error: " + (status.text or body[:2000]))
+            fields = [field.attrib.get("name") or field.attrib.get("ID") for field in root.findall(".//v:TABLE/v:FIELD", namespace)]
+            tabledata = root.find(".//v:TABLEDATA", namespace)
+            if not fields or tabledata is None:
+                raise RuntimeError("HEASARC TAP response did not contain VOTable TABLEDATA: " + body[:2000])
+            rows = []
+            for tr in tabledata.findall("v:TR", namespace):
+                cells = [td.text or "" for td in tr.findall("v:TD", namespace)]
+                if len(cells) != len(fields):
+                    raise RuntimeError(f"VOTable row has {len(cells)} cells but {len(fields)} fields")
+                rows.append(dict(zip(fields, cells)))
+            return rows
         except urllib.error.HTTPError as error:
             last_error = error
             if error.code not in (429, 500, 502, 503, 504) or attempt == 4:
