@@ -85,7 +85,14 @@ export function interpolateEphemeris(
   if (exact) {
     const sample = exact.sample;
     if (![sample.ghaDeg, sample.declinationDeg, sample.distanceAu, sample.deltaTSeconds].every(Number.isFinite)
-      || sample.distanceAu <= 0) throw new Error("Ephemeris sample contains invalid numeric values.");
+      || sample.distanceAu <= 0
+      || (sample.distanceKm !== undefined && (!Number.isFinite(sample.distanceKm) || sample.distanceKm <= 0))
+      || (sample.horizontalParallaxDeg !== undefined
+        && (!Number.isFinite(sample.horizontalParallaxDeg) || sample.horizontalParallaxDeg <= 0))
+      || (sample.semidiameterDeg !== undefined
+        && (!Number.isFinite(sample.semidiameterDeg) || sample.semidiameterDeg <= 0))) {
+      throw new Error("Ephemeris sample contains invalid numeric values.");
+    }
     return { ...sample, ghaDeg: normalizeDegrees(sample.ghaDeg) };
   }
 
@@ -103,11 +110,11 @@ export function interpolateEphemeris(
     b.ghaDeg, b.declinationDeg, b.distanceAu, b.deltaTSeconds].every(Number.isFinite)
     || a.distanceAu <= 0 || b.distanceAu <= 0
     || (a.distanceKm !== undefined && !Number.isFinite(a.distanceKm))
-    || (b.distanceKm !== undefined && !Number.isFinite(b.distanceKm))
-    || (a.horizontalParallaxDeg !== undefined && !Number.isFinite(a.horizontalParallaxDeg))
-    || (b.horizontalParallaxDeg !== undefined && !Number.isFinite(b.horizontalParallaxDeg))
-    || (a.semidiameterDeg !== undefined && !Number.isFinite(a.semidiameterDeg))
-    || (b.semidiameterDeg !== undefined && !Number.isFinite(b.semidiameterDeg))
+    || (b.distanceKm !== undefined && (!Number.isFinite(b.distanceKm) || b.distanceKm <= 0))
+    || (a.horizontalParallaxDeg !== undefined && (!Number.isFinite(a.horizontalParallaxDeg) || a.horizontalParallaxDeg <= 0))
+    || (b.horizontalParallaxDeg !== undefined && (!Number.isFinite(b.horizontalParallaxDeg) || b.horizontalParallaxDeg <= 0))
+    || (a.semidiameterDeg !== undefined && (!Number.isFinite(a.semidiameterDeg) || a.semidiameterDeg <= 0))
+    || (b.semidiameterDeg !== undefined && (!Number.isFinite(b.semidiameterDeg) || b.semidiameterDeg <= 0))
     || ((a.horizontalParallaxDeg === undefined) !== (b.horizontalParallaxDeg === undefined))
     || ((a.semidiameterDeg === undefined) !== (b.semidiameterDeg === undefined))
     || ((a.distanceKm === undefined) !== (b.distanceKm === undefined))) {
