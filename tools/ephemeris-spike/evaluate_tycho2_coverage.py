@@ -1,77 +1,260 @@
 #!/usr/bin/env python3
-"""Evaluate Tycho-2 coverage of the exact 57 Nautical Almanac navigational stars."""
+"""Download the official ESO Tycho-2 files and audit only the 57 Nautical Almanac stars.
+
+The full catalogue is processed locally in the GitHub Actions runner. Only the
+57 matching records and their provenance are written to the workflow artifact.
+No bulk catalogue data are committed to the repository.
+"""
 from __future__ import annotations
 
 import argparse
 import csv
-import io
+import hashlib
 import json
 import math
 import time
 import urllib.error
-import urllib.parse
 import urllib.request
-from collections import defaultdict
 from pathlib import Path
 
-TAP_SYNC = "https://tapvizier.cds.unistra.fr/TAPVizieR/tap/sync"
+BASE_URL = "https://archive.eso.org/ASTROM/TYC-2/data"
+FILES = {
+    "catalog.dat": {"records": 2_539_913, "record_length": 206},
+    "suppl_1.dat": {"records": 17_588, "record_length": 122},
+    "suppl_2.dat": {"records": 1_146, "record_length": 122},
+}
+TARGET_EPOCHS = (2026.0, 2035.0, 2050.0)
 
 
-def query_tap(adql: str, timeout: int) -> list[dict]:
-    payload = urllib.parse.urlencode({
-        "REQUEST": "doQuery", "LANG": "ADQL", "FORMAT": "csv",
-        "MAXREC": "10000", "QUERY": " ".join(adql.split()),
-    }).encode()
-    request = urllib.request.Request(
-        TAP_SYNC, data=payload,
-        headers={"Content-Type": "application/x-www-form-urlencoded", "User-Agent": "AzimutePolaris-Tycho2-Coverage/1.0"},
-        method="POST",
-    )
+def download_file(name: str, destination: Path, timeout: int) -> dict:
+    url = f"{BASE_URL}/{name}"
+    temporary = destination.with_suffix(destination.suffix + ".part")
     last_error = None
-    for attempt in range(4):
+    for attempt in range(5):
         try:
-            with urllib.request.urlopen(request, timeout=timeout) as response:
-                body = response.read().decode("utf-8-sig")
-            if body.lstrip().startswith("<"):
-                raise RuntimeError("VizieR TAP returned XML/error instead of CSV: " + body[:1500])
-            return list(csv.DictReader(io.StringIO(body)))
-        except urllib.error.HTTPError as error:
+            request = urllib.request.Request(
+                url,
+                headers={"User-Agent": "AzimutePolaris-Tycho2-Audit/1.0", "Accept": "application/octet-stream"},
+            )
+            digest = hashlib.sha256()
+            size = 0
+            with urllib.request.urlopen(request, timeout=timeout) as response, temporary.open("wb") as output:
+                status = getattr(response, "status", 200)
+                if status != 200:
+                    raise RuntimeError(f"{name}: unexpected HTTP status {status}")
+                while True:
+                    chunk = response.read(1024 * 1024)
+                    if not chunk:
+                        break
+                    output.write(chunk)
+                    digest.update(chunk)
+                    size += len(chunk)
+            temporary.replace(destination)
+            return {"url": url, "bytes": size, "sha256": digest.hexdigest()}
+        except (urllib.error.URLError, urllib.error.HTTPError, TimeoutError, OSError) as error:
             last_error = error
-            if error.code not in (429, 500, 502, 503, 504) or attempt == 3:
-                raise
+            temporary.unlink(missing_ok=True)
+            if attempt == 4:
+                break
             time.sleep(2 ** attempt)
-        except (urllib.error.URLError, TimeoutError) as error:
-            last_error = error
-            if attempt == 3:
-                raise
-            time.sleep(2 ** attempt)
-    raise RuntimeError(f"VizieR TAP query failed after retries: {last_error}")
+    raise RuntimeError(f"Could not download {url} after 5 attempts: {last_error}")
 
 
-def number(row: dict, key: str):
-    value = row.get(key)
-    if value in (None, "", "null", "NULL"):
+def number(raw: str):
+    value = raw.strip()
+    if not value:
         return None
     try:
-        return float(value)
-    except (TypeError, ValueError):
+        result = float(value)
+        return result if math.isfinite(result) else None
+    except ValueError:
         return value
 
 
-def cone_condition(star: dict, ra_column: str, dec_column: str, epoch: float) -> str:
-    ra = float(star["raJ2000Deg"])
-    dec = float(star["decJ2000Deg"])
-    if epoch != 2000.0:
-        years = epoch - 2000.0
-        cos_dec = max(1e-8, abs(math.cos(math.radians(dec))))
-        ra = (ra + float(star["referencePmRaMasYr"]) * years / 3_600_000.0 / cos_dec) % 360.0
-        dec = dec + float(star["referencePmDecMasYr"]) * years / 3_600_000.0
-    return f"1 = CONTAINS(POINT('ICRS', {ra_column}, {dec_column}), CIRCLE('ICRS', {ra:.10f}, {dec:.10f}, 0.050))"
+def integer(raw: str):
+    value = raw.strip()
+    if not value:
+        return None
+    try:
+        return int(value)
+    except ValueError:
+        return None
+
+
+def angular_separation_arcsec(ra1: float, dec1: float, ra2: float, dec2: float) -> float:
+    a1, d1, a2, d2 = map(math.radians, (ra1, dec1, ra2, dec2))
+    hav = math.sin((d2 - d1) / 2) ** 2 + math.cos(d1) * math.cos(d2) * math.sin((a2 - a1) / 2) ** 2
+    return math.degrees(2 * math.asin(min(1.0, math.sqrt(max(0.0, hav))))) * 3600.0
+
+
+def propagate(ra_deg: float, dec_deg: float, pm_ra_cosdec: float, pm_dec: float,
+              from_epoch: float, to_epoch: float) -> tuple[float, float]:
+    dt = to_epoch - from_epoch
+    cos_dec = math.cos(math.radians(dec_deg))
+    if abs(cos_dec) < 1e-10:
+        raise ValueError("RA proper-motion propagation is singular at the pole")
+    ra = (ra_deg + pm_ra_cosdec * dt / (3_600_000.0 * cos_dec)) % 360.0
+    dec = dec_deg + pm_dec * dt / 3_600_000.0
+    if not -90.0 <= dec <= 90.0:
+        raise ValueError("Propagated declination outside physical range")
+    return ra, dec
+
+
+def parse_main(line: str) -> dict:
+    if len(line) < 206:
+        raise ValueError(f"Tycho-2 main record too short ({len(line)} < 206)")
+    return {
+        "catalogue": "Tycho-2 main",
+        "tyc": f"{line[0:4].strip()}-{line[5:10].strip()}-{line[11:12].strip()}",
+        "pflag": line[13:14].strip() or " ",
+        "raJ2000": number(line[15:27]),
+        "decJ2000": number(line[28:40]),
+        "pmRaCosDec": number(line[41:48]),
+        "pmDec": number(line[49:56]),
+        "positionErrorRaMas": number(line[57:60]),
+        "positionErrorDecMas": number(line[61:64]),
+        "properMotionErrorRaMasYr": number(line[65:69]),
+        "properMotionErrorDecMasYr": number(line[70:74]),
+        "meanEpochRa": number(line[75:82]),
+        "meanEpochDec": number(line[83:90]),
+        "numberOfPositions": integer(line[91:93]),
+        "goodnessMeanRa": number(line[94:97]),
+        "goodnessMeanDec": number(line[98:101]),
+        "goodnessPmRa": number(line[102:105]),
+        "goodnessPmDec": number(line[106:109]),
+        "btMagnitude": number(line[110:116]),
+        "vtMagnitude": number(line[123:129]),
+        "proximityIndicator": integer(line[136:139]),
+        "tycho1Flag": line[140:141].strip(),
+        "hip": integer(line[142:148]),
+        "ccdm": line[148:151].strip(),
+        "observedRa": number(line[152:164]),
+        "observedDec": number(line[165:177]),
+        "observedEpochRa": (1990.0 + number(line[178:182])) if number(line[178:182]) is not None else None,
+        "observedEpochDec": (1990.0 + number(line[183:187])) if number(line[183:187]) is not None else None,
+        "observedPositionErrorRaMas": number(line[188:193]),
+        "observedPositionErrorDecMas": number(line[194:199]),
+        "positionTreatmentFlag": line[200:201].strip(),
+        "raDecCorrelation": number(line[202:206]),
+    }
+
+
+def parse_supplement(line: str, catalogue: str) -> dict:
+    if len(line) < 122:
+        raise ValueError(f"{catalogue} record too short ({len(line)} < 122)")
+    return {
+        "catalogue": catalogue,
+        "tyc": f"{line[0:4].strip()}-{line[5:10].strip()}-{line[11:12].strip()}",
+        "supplementFlag": line[13:14].strip(),
+        "raAt1991_25": number(line[15:27]),
+        "decAt1991_25": number(line[28:40]),
+        "pmRaCosDec": number(line[41:48]),
+        "pmDec": number(line[49:56]),
+        "positionErrorRaMas": number(line[57:62]),
+        "positionErrorDecMas": number(line[63:68]),
+        "properMotionErrorRaMasYr": number(line[69:74]),
+        "properMotionErrorDecMasYr": number(line[75:80]),
+        "magnitudeFlag": line[81:82].strip(),
+        "btMagnitude": number(line[83:89]),
+        "vtOrHpMagnitude": number(line[96:102]),
+        "proximityIndicator": integer(line[109:112]),
+        "tycho1Flag": line[113:114].strip(),
+        "hip": integer(line[115:121]),
+        "ccdm": line[121:122].strip(),
+    }
+
+
+def scan_catalogue(path: Path, catalogue: str, wanted: set[int], record_count: int) -> tuple[dict[int, list[dict]], int]:
+    found: dict[int, list[dict]] = {hip: [] for hip in wanted}
+    count = 0
+    parser = parse_main if catalogue == "Tycho-2 main" else lambda line: parse_supplement(line, catalogue)
+    with path.open("r", encoding="ascii", errors="strict", newline="") as handle:
+        for raw in handle:
+            line = raw.rstrip("\r\n")
+            if not line:
+                continue
+            count += 1
+            if len(line) < FILES[path.name]["record_length"]:
+                raise ValueError(f"{path.name} record {count} has {len(line)} chars")
+            # HIP is a fixed-width field. Avoid parsing 2.5 million unrelated rows.
+            hip_slice = line[142:148] if catalogue == "Tycho-2 main" else line[115:121]
+            hip = integer(hip_slice)
+            if hip in wanted:
+                found[hip].append(parser(line))
+    if count != record_count:
+        raise ValueError(f"{path.name}: expected {record_count:,} records, found {count:,}")
+    return found, count
+
+
+def candidate_audit(record: dict, star: dict) -> dict:
+    result = dict(record)
+    reference_ra = float(star["raJ2000Deg"])
+    reference_dec = float(star["decJ2000Deg"])
+    reference_pmra = float(star["referencePmRaMasYr"])
+    reference_pmdec = float(star["referencePmDecMasYr"])
+
+    if record["catalogue"] == "Tycho-2 main":
+        ra, dec, epoch = record["raJ2000"], record["decJ2000"], 2000.0
+    else:
+        ra, dec, epoch = record["raAt1991_25"], record["decAt1991_25"], 1991.25
+
+    ref_ra, ref_dec = propagate(reference_ra, reference_dec, reference_pmra, reference_pmdec, 2000.0, epoch)
+    result["referenceSeparationArcsecAtCatalogueEpoch"] = (
+        round(angular_separation_arcsec(ra, dec, ref_ra, ref_dec), 4)
+        if ra is not None and dec is not None else None
+    )
+
+    pmra, pmdec = record["pmRaCosDec"], record["pmDec"]
+    has_pm = pmra is not None and pmdec is not None
+    result["hasBothProperMotionComponents"] = has_pm
+    result["positionsByEpoch"] = {}
+    result["estimatedOneSigmaByEpochArcsec"] = {}
+
+    if ra is not None and dec is not None and has_pm:
+        for target_epoch in TARGET_EPOCHS:
+            target_ra, target_dec = propagate(ra, dec, pmra, pmdec, epoch, target_epoch)
+            result["positionsByEpoch"][str(int(target_epoch))] = {
+                "raDeg": round(target_ra, 10),
+                "decDeg": round(target_dec, 10),
+            }
+            dt = target_epoch - epoch
+            err_ra = record["positionErrorRaMas"]
+            err_dec = record["positionErrorDecMas"]
+            err_pmra = record["properMotionErrorRaMasYr"]
+            err_pmdec = record["properMotionErrorDecMasYr"]
+            if None not in (err_ra, err_dec, err_pmra, err_pmdec):
+                sigma_ra = math.sqrt(err_ra ** 2 + (dt * err_pmra) ** 2)
+                sigma_dec = math.sqrt(err_dec ** 2 + (dt * err_pmdec) ** 2)
+                result["estimatedOneSigmaByEpochArcsec"][str(int(target_epoch))] = {
+                    "raCosDec": round(sigma_ra / 1000.0, 4),
+                    "dec": round(sigma_dec / 1000.0, 4),
+                    "radialApproximation": round(math.hypot(sigma_ra, sigma_dec) / 1000.0, 4),
+                }
+    elif ra is not None and dec is not None:
+        result["positionAtCatalogueEpoch"] = {"epoch": epoch, "raDeg": ra, "decDeg": dec}
+
+    if record["catalogue"] == "Tycho-2 main":
+        if record["pflag"] == "X" or ra is None or dec is None or not has_pm:
+            result["assessment"] = "main-entry-without-complete-mean-astrometry"
+        elif record["pflag"] == "P" or record["positionTreatmentFlag"] in ("D", "P"):
+            result["assessment"] = "main-entry-multiple-or-photocentre-review"
+        else:
+            result["assessment"] = "main-entry-full-astrometry-candidate"
+    elif record["catalogue"] == "Tycho-2 supplement-1":
+        if record["supplementFlag"] == "H" and has_pm:
+            result["assessment"] = "supplement-1-hipparcos-position-and-proper-motion-review"
+        else:
+            result["assessment"] = "supplement-1-without-proper-motion"
+    else:
+        result["assessment"] = "supplement-2-excluded-from-production-review-only"
+
+    return result
 
 
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--reference", type=Path, default=Path("tools/ephemeris-spike/navigational-stars-57-reference.json"))
+    parser.add_argument("--download-dir", type=Path, default=Path("/tmp/tycho2-source"))
     parser.add_argument("--output-dir", type=Path, default=Path("artifacts/tycho2-coverage"))
     parser.add_argument("--timeout", type=int, default=180)
     args = parser.parse_args()
@@ -80,148 +263,138 @@ def main() -> None:
     stars = reference["stars"]
     if len(stars) != 57 or any("hipNumber" not in star for star in stars):
         raise RuntimeError("Expected exactly 57 Nautical Almanac stars with Hipparcos identifiers.")
-    hip_set = {int(star["hipNumber"]) for star in stars}
-    main_cones = " OR ".join(cone_condition(star, "RAmdeg", "DEmdeg", 2000.0) for star in stars)
-    supplement_cones = " OR ".join(cone_condition(star, "RAdeg", "DEdeg", 1991.25) for star in stars)
+    hips = [int(star["hipNumber"]) for star in stars]
+    if len(set(hips)) != 57:
+        raise RuntimeError("The 57-star reference fixture contains duplicate HIP identifiers.")
 
-    main_query = f"""
-    SELECT HIP, TYC1, TYC2, TYC3, pflag, RAmdeg, DEmdeg, pmRA, pmDE,
-           e_RAmdeg, e_DEmdeg, e_pmRA, e_pmDE, BTmag, VTmag, CCDM, posflg
-    FROM "I/259/tyc2"
-    WHERE ({main_cones})
-    """
-    supplement_query = f"""
-    SELECT HIP, TYC1, TYC2, TYC3, flag, RAdeg, DEdeg, pmRA, pmDE,
-           e_RAdeg, e_DEdeg, e_pmRA, e_pmDE, BTmag, VTmag, CCDM, mflag
-    FROM "I/259/suppl_1"
-    WHERE ({supplement_cones})
-    """
-    main_rows = [row for row in query_tap(main_query, args.timeout) if row.get("HIP") and int(row["HIP"]) in hip_set]
-    supplement_rows = [row for row in query_tap(supplement_query, args.timeout) if row.get("HIP") and int(row["HIP"]) in hip_set]
+    args.download_dir.mkdir(parents=True, exist_ok=True)
+    download_manifest = {}
+    catalogue_files = {}
+    for name in FILES:
+        path = args.download_dir / name
+        download_manifest[name] = download_file(name, path, args.timeout)
+        catalogue_files[name] = path
 
-    by_hip = defaultdict(list)
-    for row in main_rows:
-        by_hip[int(row["HIP"])].append(("main", row))
-    for row in supplement_rows:
-        by_hip[int(row["HIP"])].append(("supplement-1", row))
+    wanted = set(hips)
+    main_rows, main_count = scan_catalogue(catalogue_files["catalog.dat"], "Tycho-2 main", wanted, FILES["catalog.dat"]["records"])
+    supplement1_rows, supplement1_count = scan_catalogue(catalogue_files["suppl_1.dat"], "Tycho-2 supplement-1", wanted, FILES["suppl_1.dat"]["records"])
+    supplement2_rows, supplement2_count = scan_catalogue(catalogue_files["suppl_2.dat"], "Tycho-2 supplement-2", wanted, FILES["suppl_2.dat"]["records"])
 
     results = []
     for star in stars:
         hip = int(star["hipNumber"])
-        records = by_hip.get(hip, [])
-        candidates = []
-        for table, row in records:
-            is_main = table == "main"
-            ra = number(row, "RAmdeg" if is_main else "RAdeg")
-            dec = number(row, "DEmdeg" if is_main else "DEdeg")
-            pmra, pmdec = number(row, "pmRA"), number(row, "pmDE")
-            position_flag = row.get("pflag") if is_main else row.get("flag")
-            treatment_flag = row.get("posflg") if is_main else row.get("mflag")
-            candidates.append({
-                "table": table,
-                "tychoId": f'{row.get("TYC1")}-{row.get("TYC2")}-{row.get("TYC3")}',
-                "hipNumber": hip,
-                "raJ2000Deg": ra if is_main else None,
-                "decJ2000Deg": dec if is_main else None,
-                "raEpoch1991_25Deg": ra if not is_main else None,
-                "decEpoch1991_25Deg": dec if not is_main else None,
-                "pmRaCosDecMasPerYear": pmra,
-                "pmDecMasPerYear": pmdec,
-                "positionErrorMas": {
-                    "raCosDec": number(row, "e_RAmdeg" if is_main else "e_RAdeg"),
-                    "dec": number(row, "e_DEmdeg" if is_main else "e_DEdeg"),
-                },
-                "properMotionErrorMasPerYear": {
-                    "raCosDec": number(row, "e_pmRA"),
-                    "dec": number(row, "e_pmDE"),
-                },
-                "meanPositionFlag": position_flag,
-                "treatmentFlag": treatment_flag,
-                "ccdmComponent": row.get("CCDM"),
-                "btMagnitude": number(row, "BTmag"),
-                "vtMagnitude": number(row, "VTmag"),
-                "hasProperMotion": pmra is not None and pmdec is not None,
-                "hasJ2000MeanPosition": is_main and ra is not None and dec is not None and position_flag != "X",
-            })
-
-        main_valid = [c for c in candidates if c["table"] == "main" and c["hasJ2000MeanPosition"] and c["hasProperMotion"]]
-        main_no_pm = [c for c in candidates if c["table"] == "main" and not c["hasProperMotion"]]
-        supplement_pm = [c for c in candidates if c["table"] == "supplement-1" and c["hasProperMotion"]]
-        if len(candidates) == 0:
-            status = "not-in-tycho2-main-or-supplement-1"
-        elif len(candidates) > 1:
-            status = "multiple-records-review"
-        elif main_valid:
-            status = "main-catalogue-full-astrometry"
-        elif main_no_pm:
-            status = "main-catalogue-without-proper-motion"
-        elif supplement_pm:
-            status = "supplement-1-astrometry-at-1991.25"
+        records = (
+            [candidate_audit(row, star) for row in main_rows[hip]]
+            + [candidate_audit(row, star) for row in supplement1_rows[hip]]
+            + [candidate_audit(row, star) for row in supplement2_rows[hip]]
+        )
+        main_candidates = [r for r in records if r["catalogue"] == "Tycho-2 main"]
+        supplement_candidates = [r for r in records if r["catalogue"] == "Tycho-2 supplement-1"]
+        production_candidates = [r for r in main_candidates if r["assessment"] == "main-entry-full-astrometry-candidate"]
+        if len(production_candidates) == 1:
+            overall = "main-catalogue-candidate"
+        elif len(production_candidates) > 1:
+            overall = "multiple-main-entries-review"
+        elif not main_candidates and any(r["assessment"] == "supplement-1-hipparcos-position-and-proper-motion-review" for r in supplement_candidates):
+            overall = "supplement-1-candidate-review"
+        elif main_candidates or supplement_candidates:
+            overall = "record-found-but-astrometric-review-required"
         else:
-            status = "catalogue-record-needs-review"
+            overall = "no-usable-tycho2-record"
 
         results.append({
             "nauticalAlmanacNumber": star["nauticalAlmanacNumber"],
             "name": star["name"],
             "hipNumber": hip,
-            "status": status,
-            "recordCount": len(candidates),
-            "records": candidates,
+            "overallAssessment": overall,
+            "mainRecordCount": len(main_candidates),
+            "supplement1RecordCount": len(supplement_candidates),
+            "supplement2RecordCount": len([r for r in records if r["catalogue"] == "Tycho-2 supplement-2"]),
+            "records": records,
         })
 
     summary = {
-        "total": len(results),
-        "withTycho2Record": sum(r["recordCount"] > 0 for r in results),
-        "mainWithJ2000PositionAndProperMotion": sum(r["status"] == "main-catalogue-full-astrometry" for r in results),
-        "mainWithoutProperMotion": sum(r["status"] == "main-catalogue-without-proper-motion" for r in results),
-        "supplement1WithProperMotion": sum(r["status"] == "supplement-1-astrometry-at-1991.25" for r in results),
-        "multipleRecordsReview": sum(r["status"] == "multiple-records-review" for r in results),
-        "missing": sum(r["status"] == "not-in-tycho2-main-or-supplement-1" for r in results),
+        "totalNavigationalStars": len(results),
+        "withMainCatalogueRecord": sum(r["mainRecordCount"] > 0 for r in results),
+        "withExactlyOneMainFullAstrometryCandidate": sum(r["overallAssessment"] == "main-catalogue-candidate" for r in results),
+        "withSupplement1CandidateReview": sum(r["overallAssessment"] == "supplement-1-candidate-review" for r in results),
+        "requiringAstrometricReview": sum(r["overallAssessment"] == "record-found-but-astrometric-review-required" for r in results),
+        "multipleMainEntriesReview": sum(r["overallAssessment"] == "multiple-main-entries-review" for r in results),
+        "withoutMainOrSupplement1Record": sum(r["overallAssessment"] == "no-usable-tycho2-record" for r in results),
     }
     report = {
         "schemaVersion": 1,
-        "catalogue": "Tycho-2 (Hog et al. 2000), CDS I/259",
-        "mainTable": "I/259/tyc2",
-        "supplementTable": "I/259/suppl_1",
-        "method": "Spatially indexed VizieR TAP cone queries around the exact 57 J2000 star positions in Tycho-2 main catalogue and propagated J1991.25 positions in supplement-1; results are then filtered by the 57 HIP identifiers. Main-catalogue positions are ICRS J2000.0 with proper motions in mas/year. Supplement-1 positions are at J1991.25 and must be propagated with their listed proper motions. Preserve pflag/posflg/CCDM for multiple-system interpretation.",
-        "rights": "Tycho-2 data redistribution with modification under BSD-2-Clause is supported by written permission from lead author Erik Høg (23 September 2015), reproduced in Debian's tycho2 source package copyright file. Use the original author-approved data and include the BSD-2-Clause notice and attribution. CDS's own VizieR access terms are separate; do not treat a CDS-hosted copy as automatically re-licensed.",
-        "rightsSources": [
-            "https://sources.debian.org/src/tycho2/2-5/debian/copyright",
-            "https://www.astro.ku.dk/~erik/Tycho-2/",
-        ],
-        "catalogueSource": "https://www.astro.ku.dk/~erik/Tycho-2/",
-        "referenceSource": reference["hipIdSource"],
-        "mainRowsRetrieved": len(main_rows),
-        "supplementRowsRetrieved": len(supplement_rows),
+        "catalogue": "Tycho-2",
+        "officialSource": "ESO Tycho-2 archive",
+        "sourceUrls": {name: f"{BASE_URL}/{name}" for name in FILES},
+        "sourceFiles": download_manifest,
+        "expectedRecordCounts": {name: meta["records"] for name, meta in FILES.items()},
+        "actualRecordCounts": {
+            "catalog.dat": main_count,
+            "suppl_1.dat": supplement1_count,
+            "suppl_2.dat": supplement2_count,
+        },
+        "method": "Download official ESO Tycho-2 files; validate complete record counts; scan the HIP fixed-width field in all three files; audit all matches. Main-catalogue mean positions are J2000.0. Supplement positions are J1991.25 and are propagated only when both proper-motion components exist. Supplement-2 is review-only and is never accepted as a production source.",
+        "propagation": "Linear catalogue proper-motion propagation in ICRS using pmRA*=mu_alpha*cos(delta) and pmDec. Reported 1-sigma position estimates use independent quadrature of catalogue position and proper-motion standard errors; covariance and unmodelled binary photocentre motion are not included.",
+        "targetEpochs": list(TARGET_EPOCHS),
         "summary": summary,
         "results": results,
     }
 
     args.output_dir.mkdir(parents=True, exist_ok=True)
-    (args.output_dir / "tycho2-coverage.json").write_text(json.dumps(report, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
-    with (args.output_dir / "tycho2-coverage.csv").open("w", newline="", encoding="utf-8") as handle:
+    (args.output_dir / "tycho2-57-audit.json").write_text(json.dumps(report, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
+    with (args.output_dir / "tycho2-57-audit.csv").open("w", newline="", encoding="utf-8") as handle:
         writer = csv.writer(handle)
-        writer.writerow(["No.", "Navigational star", "HIP", "Status", "TYC", "Catalogue table", "pflag", "posflg/mflag", "RA J2000", "Dec J2000", "PMRA", "PMDec", "e_PMRA", "e_PMDec", "CCDM", "VTmag"])
+        writer.writerow([
+            "NA number", "Navigational star", "HIP", "Overall assessment",
+            "Catalogue", "TYC", "pflag/supplement flag", "posflg/mflag", "CCDM",
+            "RA J2000 / 1991.25", "Dec J2000 / 1991.25", "pmRA*cosDec mas/yr", "pmDec mas/yr",
+            "position error RA mas", "position error Dec mas", "PM error RA mas/yr", "PM error Dec mas/yr",
+            "reference separation arcsec", "2026 RA", "2026 Dec", "2026 1sigma radial arcsec",
+            "2035 RA", "2035 Dec", "2035 1sigma radial arcsec", "2050 RA", "2050 Dec", "2050 1sigma radial arcsec",
+            "assessment",
+        ])
         for result in results:
-            for record in result["records"] or [{}]:
+            if not result["records"]:
+                writer.writerow([result["nauticalAlmanacNumber"], result["name"], result["hipNumber"], result["overallAssessment"]])
+            for record in result["records"]:
+                positions = record.get("positionsByEpoch", {})
+                uncertainties = record.get("estimatedOneSigmaByEpochArcsec", {})
+                ra_dec = record.get("raJ2000"), record.get("decJ2000")
+                if record["catalogue"] != "Tycho-2 main":
+                    ra_dec = record.get("raAt1991_25"), record.get("decAt1991_25")
                 writer.writerow([
-                    result["nauticalAlmanacNumber"], result["name"], result["hipNumber"], result["status"],
-                    record.get("tychoId", ""), record.get("table", ""), record.get("meanPositionFlag", ""),
-                    record.get("treatmentFlag", ""), record.get("raJ2000Deg", record.get("raEpoch1991_25Deg", "")),
-                    record.get("decJ2000Deg", record.get("decEpoch1991_25Deg", "")),
-                    record.get("pmRaCosDecMasPerYear", ""), record.get("pmDecMasPerYear", ""),
-                    record.get("properMotionErrorMasPerYear", {}).get("raCosDec", ""),
-                    record.get("properMotionErrorMasPerYear", {}).get("dec", ""),
-                    record.get("ccdmComponent", ""), record.get("vtMagnitude", ""),
+                    result["nauticalAlmanacNumber"], result["name"], result["hipNumber"], result["overallAssessment"],
+                    record["catalogue"], record.get("tyc"), record.get("pflag", record.get("supplementFlag")),
+                    record.get("positionTreatmentFlag", record.get("magnitudeFlag")), record.get("ccdm"),
+                    *ra_dec, record.get("pmRaCosDec"), record.get("pmDec"),
+                    record.get("positionErrorRaMas"), record.get("positionErrorDecMas"),
+                    record.get("properMotionErrorRaMasYr"), record.get("properMotionErrorDecMasYr"),
+                    record.get("referenceSeparationArcsecAtCatalogueEpoch"),
+                    positions.get("2026", {}).get("raDeg"), positions.get("2026", {}).get("decDeg"),
+                    uncertainties.get("2026", {}).get("radialApproximation"),
+                    positions.get("2035", {}).get("raDeg"), positions.get("2035", {}).get("decDeg"),
+                    uncertainties.get("2035", {}).get("radialApproximation"),
+                    positions.get("2050", {}).get("raDeg"), positions.get("2050", {}).get("decDeg"),
+                    uncertainties.get("2050", {}).get("radialApproximation"),
+                    record["assessment"],
                 ])
 
-    print(f"Tycho-2 main rows: {len(main_rows)}; supplement-1 rows: {len(supplement_rows)}")
+    print("Tycho-2 source downloads:")
+    for name, metadata in download_manifest.items():
+        print(f'  {name}: {metadata["bytes"]:,} bytes SHA256={metadata["sha256"]}')
+    print("Validated record counts:", json.dumps(report["actualRecordCounts"], sort_keys=True))
     print("Coverage summary:", json.dumps(summary, sort_keys=True))
     for result in results:
-        ids = ", ".join(r["tychoId"] for r in result["records"]) or "-"
-        flags = ", ".join(f'{r["meanPositionFlag"] or "normal"}/{r["treatmentFlag"] or "normal"}' for r in result["records"])
+        distances = [
+            r["referenceSeparationArcsecAtCatalogueEpoch"]
+            for r in result["records"]
+            if r["referenceSeparationArcsecAtCatalogueEpoch"] is not None
+        ]
+        min_distance = min(distances) if distances else None
         print(f'{result["nauticalAlmanacNumber"]:02d} {result["name"]:<18} HIP {result["hipNumber"]:>6} '
-              f'{result["status"]:<43} {ids} {flags}')
+              f'{result["overallAssessment"]:<42} candidates={len(result["records"]):2d} '
+              f'nearest-seed={min_distance if min_distance is not None else "-"} arcsec')
     print(f"Reports written to {args.output_dir}")
 
 
