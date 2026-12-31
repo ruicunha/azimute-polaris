@@ -1,5 +1,9 @@
 name: Offline ephemeris feasibility spike
 
+concurrency:
+  group: offline-ephemeris-feasibility-${{ github.ref }}
+  cancel-in-progress: true
+
 on:
   push:
     branches: [feature/us-20-offline-ephemeris-spike]
@@ -64,7 +68,7 @@ jobs:
             done
           done
           python tools/ephemeris-spike/evaluate_interpolation.py $args --target-arcmin 0.05
-      - name: Generate long-range interpolation windows (2026–2050)
+      - name: Generate Sun/Moon long-range interpolation windows (2026–2050)
         run: |
           for year in $(seq 2026 2050); do
             for month in 01 04 07 10; do
@@ -74,6 +78,7 @@ jobs:
                   --start "$start" \
                   --days 3 \
                   --step-minutes "$cadence" \
+                  --bodies Sun Moon \
                   --output "/tmp/ephemeris-longrange-${year}-${month}-15-${cadence}m.json"
               done
             done
@@ -135,9 +140,13 @@ jobs:
           compressed = gzip.compress(raw, compresslevel=9)
           projected_records = 219146 * len(expected)
           projected_gzip_mb = len(compressed) * projected_records / len(combined) / 1_000_000
+          solar_lunar_records = 219146 * 2
+          solar_lunar_gzip_mb = len(compressed) * solar_lunar_records / len(combined) / 1_000_000
           print(f"Validated {len(combined)} records across {len(months)} seasonal month samples.")
           print(f"Combined JSON: {len(raw):,} bytes; gzip: {len(compressed):,} bytes.")
-          print(f"Rough 25-year hourly gzip projection: {projected_gzip_mb:.1f} MB (sample-based estimate only).")
+          print(f"Rough 25-year hourly gzip projection for Sun/Moon: {solar_lunar_gzip_mb:.1f} MB.")
+          print(f"Rough 25-year hourly gzip projection for all seven bodies: {projected_gzip_mb:.1f} MB.")
+          print("Both are sample-based estimates only.")
           PY
       - name: Compare exact hourly samples with 2026 Nautical Almanac extract
         run: |
