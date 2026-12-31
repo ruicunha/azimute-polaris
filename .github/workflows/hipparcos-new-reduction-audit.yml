@@ -29,6 +29,8 @@ jobs:
         uses: actions/setup-python@v5
         with:
           python-version: "3.11"
+      - name: Install VOTable parser
+        run: python -m pip install astropy==7.1.1
       - name: Audit the 57 navigational stars against HIPNEWCAT
         run: |
           python tools/ephemeris-spike/evaluate_hipparcos_new_reduction.py \
