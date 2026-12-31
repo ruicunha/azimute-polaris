@@ -214,3 +214,9 @@ The full 57-row matrix, matching method, source provenance and interpretation ar
 - [alinnman/celestial-navigation sample data](https://github.com/alinnman/celestial-navigation/tree/main/sample_data) — machine-readable almanac comparison reference (not copied).
 - [alinnman/SkyAlmanac-Py3](https://github.com/alinnman/SkyAlmanac-Py3) — generator provenance and GPL-3.0 licence.
 - [Hipparcos catalogue documentation](https://hipparcos-tools.cosmos.esa.int/pstex/sect2_01.pdf) — catalogue fields and identifiers.
+
+### Investigation of the failed lunar HP comparison
+
+The first failed run did **not** reveal an error in the DE440s lunar distance. It exposed a mismatch between the HP convention in the generator and the selected Nautical Almanac implementation, plus an incorrect transcription in the fixture. The generator initially used the WGS-84 equatorial Earth radius (6,378.137 km), while SkyAlmanac's documented implementation uses the volumetric mean Earth radius (6,371.0 km) for the published HP column. It also uses the volumetric mean Moon radius (1,737.4 km) for lunar SD. The source code is available in [SkyAlmanac-Py3](https://github.com/aendie/SFalmanac-Py3/blob/main/alma_skyfield.py).
+
+The 1 January 2026 HP transcription is now corrected to match the PDF: 60.7′ for hours 00–12 and 60.8′ for hours 13–23. The initial fixture had incorrectly moved the transition one hour earlier. The generator now uses the same mean-radius and arctangent conventions as SkyAlmanac, so the comparison is like-for-like. This is a convention alignment for reproducing that Nautical Almanac column; it should not be confused with the separate observer-ellipsoid geometry used in topocentric parallax corrections.
