@@ -51,6 +51,8 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument("--start", default="2026-01-01", help="First UT1 date (YYYY-MM-DD).")
     parser.add_argument("--days", type=int, default=1, help="Number of days to generate.")
     parser.add_argument("--step-minutes", type=int, default=60, help="Sampling interval in minutes.")
+    parser.add_argument("--bodies", nargs="+", choices=[item[0] for item in BODIES],
+                        help="Optional body subset; defaults to all seven solar-system bodies.")
     parser.add_argument("--output", type=Path, default=Path("ephemeris-sample.json"))
     parser.add_argument("--cache-dir", type=Path, default=Path(".cache/skyfield"))
     return parser.parse_args()
@@ -73,6 +75,11 @@ def main() -> None:
     ephemeris = loader(EPHEMERIS_FILENAME)
     earth = ephemeris["earth"]
 
+    selected_bodies = BODIES if args.bodies is None else tuple(
+        item for item in BODIES if item[0] in set(args.bodies)
+    )
+    if not selected_bodies:
+        raise SystemExit("At least one body must be selected.")
     records: list[dict[str, Any]] = []
     samples_per_day = 1440 // args.step_minutes
     total_samples = args.days * samples_per_day
@@ -94,7 +101,7 @@ def main() -> None:
             f"{sample_day.isoformat()}T{hour:02d}:{minute:02d}:{second:02d} UT1"
         )
 
-        for display_name, kind, target_name in BODIES:
+        for display_name, kind, target_name in selected_bodies:
             apparent = earth.at(instant).observe(ephemeris[target_name]).apparent()
             right_ascension, declination, distance = apparent.radec(epoch="date")
             gha = (gha_aries - float(right_ascension.hours) * 15.0) % 360.0
@@ -141,7 +148,7 @@ def main() -> None:
             "coverageStartUt1": records[0]["timeUt1"],
             "coverageEndUt1": records[-1]["timeUt1"],
             "stepMinutes": args.step_minutes,
-            "bodies": [name for name, _, _ in BODIES],
+            "bodies": [name for name, _, _ in selected_bodies],
             "limitations": [
                 "Feasibility sample only; not an operational navigation dataset.",
                 "Navigational stars are not included in this first sample.",
