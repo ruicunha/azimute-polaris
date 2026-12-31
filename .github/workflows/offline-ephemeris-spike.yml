@@ -143,6 +143,10 @@ jobs:
         run: |
           python tools/ephemeris-spike/compare_nautical_almanac.py \
             --input /tmp/ephemeris-2026-01.json
+      - name: Compare Sun/Moon HP and SD with 2026 Nautical Almanac extract
+        run: |
+          python tools/ephemeris-spike/compare_sun_moon_corrections.py \
+            --input /tmp/ephemeris-2026-01.json
       - name: Compare with independent NOVAS DE405 Nautical Almanac sample
         run: |
           python tools/ephemeris-spike/compare_nautical_almanac.py \
