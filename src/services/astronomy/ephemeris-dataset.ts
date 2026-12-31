@@ -20,6 +20,9 @@ export interface InterpolatedEphemeris {
   ghaDeg: number;
   declinationDeg: number;
   distanceAu: number;
+  distanceKm?: number;
+  horizontalParallaxDeg?: number;
+  semidiameterDeg?: number;
   deltaTSeconds: number;
 }
 
@@ -98,7 +101,16 @@ export function interpolateEphemeris(
   const b = upper.sample;
   if (a.kind !== b.kind || ![a.ghaDeg, a.declinationDeg, a.distanceAu, a.deltaTSeconds,
     b.ghaDeg, b.declinationDeg, b.distanceAu, b.deltaTSeconds].every(Number.isFinite)
-    || a.distanceAu <= 0 || b.distanceAu <= 0) {
+    || a.distanceAu <= 0 || b.distanceAu <= 0
+    || (a.distanceKm !== undefined && !Number.isFinite(a.distanceKm))
+    || (b.distanceKm !== undefined && !Number.isFinite(b.distanceKm))
+    || (a.horizontalParallaxDeg !== undefined && !Number.isFinite(a.horizontalParallaxDeg))
+    || (b.horizontalParallaxDeg !== undefined && !Number.isFinite(b.horizontalParallaxDeg))
+    || (a.semidiameterDeg !== undefined && !Number.isFinite(a.semidiameterDeg))
+    || (b.semidiameterDeg !== undefined && !Number.isFinite(b.semidiameterDeg))
+    || ((a.horizontalParallaxDeg === undefined) !== (b.horizontalParallaxDeg === undefined))
+    || ((a.semidiameterDeg === undefined) !== (b.semidiameterDeg === undefined))
+    || ((a.distanceKm === undefined) !== (b.distanceKm === undefined))) {
     throw new Error("Ephemeris samples are inconsistent or contain invalid numeric values.");
   }
   return {
@@ -108,6 +120,14 @@ export function interpolateEphemeris(
     ghaDeg: interpolateAngleDegrees(a.ghaDeg, b.ghaDeg, fraction),
     declinationDeg: a.declinationDeg + (b.declinationDeg - a.declinationDeg) * fraction,
     distanceAu: a.distanceAu + (b.distanceAu - a.distanceAu) * fraction,
+    ...(a.distanceKm !== undefined && b.distanceKm !== undefined
+      ? { distanceKm: a.distanceKm + (b.distanceKm - a.distanceKm) * fraction } : {}),
+    ...(a.horizontalParallaxDeg !== undefined && b.horizontalParallaxDeg !== undefined
+      ? { horizontalParallaxDeg: a.horizontalParallaxDeg
+        + (b.horizontalParallaxDeg - a.horizontalParallaxDeg) * fraction } : {}),
+    ...(a.semidiameterDeg !== undefined && b.semidiameterDeg !== undefined
+      ? { semidiameterDeg: a.semidiameterDeg
+        + (b.semidiameterDeg - a.semidiameterDeg) * fraction } : {}),
     deltaTSeconds: a.deltaTSeconds + (b.deltaTSeconds - a.deltaTSeconds) * fraction,
   };
 }
